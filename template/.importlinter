@@ -1,0 +1,39 @@
+# Architecture contracts, checked by `uv run lint-imports` (and pre-commit).
+[importlinter]
+root_package = app
+include_external_packages = False
+
+[importlinter:contract:core-independent-of-entities]
+name = app.core does not import entities (entities are discovered at startup, never imported by the core)
+type = forbidden
+source_modules =
+    app.core
+forbidden_modules =
+    app.entities
+
+[importlinter:contract:entities-independent]
+name = Entities do not import each other (relationships are not supported yet)
+type = independence
+modules =
+    app.entities.*
+
+[importlinter:contract:entity-layers]
+name = In each entity: urls -> views -> services -> serializers -> models
+type = layers
+containers =
+    app.entities.*
+layers =
+    urls
+    views
+    services
+    serializers
+    models
+
+[importlinter:contract:views-use-services]
+name = Views reach the models only through the services (no skipped layer)
+type = forbidden
+source_modules =
+    app.entities.*.views
+forbidden_modules =
+    app.entities.*.models
+allow_indirect_imports = True

@@ -45,7 +45,10 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
       proxy: Object.fromEntries(
         ['api', 'services', 'management', 'v3/api-docs', 'h2-console', 'auth', 'oauth2', 'login'].map(proxyPath => [
           `${environment.PATH}/${proxyPath}`,
-          { target: `http${ssl ? 's' : ''}://localhost:${process.env.npm_package_config_backend_port ?? 8080}`, secure: development ? false : true },
+          {
+            target: `http${ssl ? 's' : ''}://localhost:${process.env.npm_package_config_backend_port ?? 8080}`,
+            secure: development ? false : true,
+          },
         ]),
       ),
     },

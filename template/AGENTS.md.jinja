@@ -1,0 +1,47 @@
+# {{ project_name }} (`{{ project_slug }}`)
+
+Django 6.1 + DRF monolith{% if profile == 'fullstack' %} with the React SPA{% endif %}, Oracle and OIDC (Keycloak locally, WSO2 in production).
+Generated from the `app_base_copier` template, a port of `app_base_jh`. Read `README.md` for the full setup.
+
+## Rules that always apply
+
+- Python only through `uv` (`uv run ...`, `uv sync`){% if profile == 'fullstack' %}; Node only through the wrapper `./pnpmw`. Never use a global `pnpm`{% endif %}.
+- Never run `git push` or `git pull` without explicit permission.
+- Commits are a single line in conventional style (`<type>(<scope>): <description>`), with no body and no `Co-Authored-By` trailer.
+- Never write secrets or tokens (Sonar, OAuth, database) in files, commits or docs. `.env` is git-ignored; `.env.example` holds dev-only values.
+- Do not edit `app/core/`, `config/`, `.agents/` or generated entity files by hand to change shared behavior: those come from the template. Fix them in `app_base_copier` and bring them in with `copier update`.
+- Do not add tests that only exercise getters, constants or mocks of a pure delegation. Test behavior.
+- Keep `uv run pre-commit run --all-files` green (ruff, ruff format, mypy, import-linter{% if profile == 'fullstack' %}, prettier, eslint{% endif %}).
+
+## Running and testing
+
+- Containers: `docker compose --project-directory . -f docker/oracle.yml up --wait` and the same with `docker/keycloak.yml`{% if profile == 'fullstack' %} (or `./pnpmw run docker:oracle:up` / `docker:keycloak:up`){% endif %}. Ports come from `.env`.
+- Database: `uv run python manage.py migrate`. Tests use the Oracle test user `test_app` (created by pytest-django).
+- Run: `uv run uvicorn config.asgi:application --port {{ server_port }}` → `http://localhost:{{ server_port }}{{ app_path }}`.
+- Backend checks: `uv run pytest`, `uv run ruff check .`, `uv run mypy app config`, `uv run lint-imports`.
+{%- if profile == 'fullstack' %}
+- SPA: `./pnpmw install`, `./pnpmw run webapp:build` (Django serves `build/static`), `./pnpmw test` (lint + Vitest), `./pnpmw run e2e` (Playwright, needs the server and Keycloak running).
+{%- endif %}
+- A bearer token of the local Keycloak for API calls: `scripts/dev_token.sh [user] [password]`.
+
+## Entities
+
+- Each entity is a Django app in `app/entities/<name>/` (plus `frontend/app/entities/<name>/`), discovered at startup: nothing to register.
+- Layers are enforced by `.importlinter`: `urls → views → services → serializers → models`; views never import models; `app.core` never imports entities; entities do not import each other.
+- Generate one from a YAML answers file (the `jdl-to-copier` skill in `.agents/skills/` converts JHipster JDL to it):
+  `uvx copier@9.19.1 copy --trust --defaults --data-file <entity>.yml <template> .`
+  where `<template>` is the `_src_path` of `.copier-answers.yml`. The entity keeps its own `.copier-answers.entity-<name>.yml`.
+- Update one entity (or the project) to a new template version: `uvx copier@9.19.1 update --trust --defaults --answers-file .copier-answers.entity-<name>.yml` (`.copier-answers.yml` for the project). Commit first: update needs a clean tree.
+- Changing an entity's fields after its first migration: edit its answers file, run the update, then `uv run python manage.py makemigrations <name>`; the generated `0001_initial.py` is only the first migration.
+
+## Known inherited behavior (kept on purpose)
+
+Authorities differ by path, exactly as in `app_base_jh` (see `app_base_migration/01-arquitectura-actual.md`, §6):
+
+| Path                                                                | Authorities                                              |
+| ------------------------------------------------------------------- | -------------------------------------------------------- |
+| Session (BFF login)                                                 | Database only                                            |
+| JWT in permission classes (`HasAnyAuthority`, like `@PreAuthorize`) | Token claims (`groups` → `roles` → namespace) + database |
+| JWT in `has_current_user_any_of_authorities` (like `SecurityUtils`) | Token claims only                                        |
+
+Database = `ROLE_USER` + `app_user_role` for this project (or `*`){% if usa_banner %} + Banner audiences from `GORIROL`{% endif %}, cached 5 minutes (2000 entries).

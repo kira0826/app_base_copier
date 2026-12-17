@@ -1,0 +1,42 @@
+# Git hooks: `uv run pre-commit install` once; `uv run pre-commit run --all-files` to check everything.
+# Local hooks run the tools pinned by the project (pyproject.toml, package.json), nothing is downloaded.
+# .agents/ and .claude/ come from the template (copier update), not from this project.
+exclude: ^\.(agents|claude)/
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --no-sync ruff check --fix --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --no-sync ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: mypy
+        name: mypy
+        entry: uv run --no-sync mypy app config
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: lint-imports
+        name: import-linter (architecture contracts)
+        entry: uv run --no-sync lint-imports
+        language: system
+        types: [python]
+        pass_filenames: false
+{%- if profile == 'fullstack' %}
+      - id: prettier
+        name: prettier
+        entry: ./pnpmw exec prettier --write --ignore-unknown
+        language: system
+        types_or: [javascript, ts, tsx, json, css, scss, html, markdown]
+        exclude: ^(build/|frontend/public/i18n/|pnpm-lock\.yaml$)
+      - id: eslint
+        name: eslint
+        entry: ./pnpmw exec eslint --fix
+        language: system
+        types_or: [javascript, ts, tsx]
+{%- endif %}

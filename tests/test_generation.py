@@ -1,10 +1,15 @@
 from __future__ import annotations
 
 import os
+import subprocess
 from pathlib import Path
 
+import copier
 import pytest
+import yaml
 from copier.errors import CopierError
+
+REPO = Path(__file__).resolve().parent.parent
 
 
 def test_default_generation_creates_django_project(generate) -> None:
@@ -36,3 +41,20 @@ def test_app_name_from_multiword_slug(generate) -> None:
 def test_app_path_validator_rejects_trailing_slash(generate) -> None:
     with pytest.raises((CopierError, ValueError)):
         generate(app_path="/x/")
+
+
+@pytest.mark.slow
+def test_generated_project_passes_quality_gates(generate) -> None:
+    project: Path = generate()
+    copier.run_copy(str(REPO), project, data=_example(), defaults=True, unsafe=True, vcs_ref="HEAD", quiet=True,
+                    overwrite=True)
+    for command in (["ruff", "check", "."], ["mypy", "app", "config"], ["lint-imports"]):
+        result = subprocess.run(["uv", "run", "--quiet", *command], cwd=project, capture_output=True, text=True)
+        assert result.returncode == 0, f"{command}: {result.stdout}{result.stderr}"
+    assert (project / "AGENTS.md").is_file()
+    assert (project / "CLAUDE.md").read_text(encoding="utf-8").strip() == "@AGENTS.md"
+
+
+def _example() -> dict[str, object]:
+    data: dict[str, object] = yaml.safe_load((REPO / "examples/estudiante.yml").read_text(encoding="utf-8"))
+    return data

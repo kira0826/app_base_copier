@@ -1,0 +1,16 @@
+sonar.projectKey = {{ project_slug }}
+sonar.projectName = {{ project_name }}
+# The server URL and token come from the environment (SONAR_HOST_URL, SONAR_TOKEN), never from this file.
+
+sonar.sources = app,config{% if profile == 'fullstack' %},frontend/app{% endif %}
+sonar.tests = tests{% if profile == 'fullstack' %},frontend/app{% endif %}
+sonar.test.inclusions = tests/**/*{% if profile == 'fullstack' %},frontend/app/**/*.spec.ts,frontend/app/**/*.spec.tsx{% endif %}
+sonar.exclusions = app/**/migrations/**{% if profile == 'fullstack' %},frontend/app/**/*.spec.ts,frontend/app/**/*.spec.tsx{% endif %}
+
+sonar.python.version = 3.14
+# uv run pytest --junitxml=build/test-results/junit.xml
+sonar.python.xunit.reportPath = build/test-results/junit.xml
+{%- if profile == 'fullstack' %}
+sonar.javascript.lcov.reportPaths = build/test-results/lcov.info
+{%- endif %}
+sonar.sourceEncoding = UTF-8

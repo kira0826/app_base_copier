@@ -1,0 +1,66 @@
+# {{ project_name }}
+
+Django 6.1 + Django REST framework monolith{% if profile == 'fullstack' %} serving the React SPA{% endif %}, generated from the
+`app_base_copier` Copier template (a port of `app_base_jh`). Same security model as the JHipster base:
+OIDC login (Keycloak locally, WSO2 in production), JWT resource server, database and token roles,
+problem+json errors{% if usa_banner %} and the Oracle Banner identity tables{% endif %}.
+
+- **Runtime:** Python 3.14, Django 6.1, DRF 3.18, uvicorn (ASGI).
+- **Security:** Authlib (OIDC code flow + PKCE, BFF session), joserfc (JWT), Fernet-encrypted tokens in the session.
+- **Database:** Oracle (`oracledb`), Django migrations per entity.
+{%- if profile == 'fullstack' %}
+- **Frontend:** React 19, TypeScript, Redux Toolkit, MUI, Vite (served by Django with WhiteNoise).
+{%- endif %}
+- **Quality:** pytest, ruff, mypy, import-linter, pre-commit{% if profile == 'fullstack' %}, Vitest, Playwright, ESLint, Prettier{% endif %}.
+
+## 1. First run
+
+```bash
+cp .env.example .env          # dev values only; adjust ports if they are taken
+uv sync
+uv run pre-commit install
+docker compose --project-directory . -f docker/oracle.yml up --wait
+docker compose --project-directory . -f docker/keycloak.yml up --wait
+uv run python manage.py migrate
+{%- if profile == 'fullstack' %}
+./pnpmw install
+./pnpmw run webapp:build
+{%- endif %}
+uv run uvicorn config.asgi:application --port {{ server_port }}
+```
+
+Open `http://localhost:{{ server_port }}{{ app_path }}` and log in with `admin` / `admin` (local Keycloak realm).
+{%- if profile == 'fullstack' %}
+For live SPA reloads run `./pnpmw start` next to the server (it proxies the API to port {{ server_port }}).
+{%- endif %}
+
+## 2. Checks
+
+```bash
+uv run pytest                      # backend tests (Oracle must be up)
+uv run ruff check . && uv run mypy app config && uv run lint-imports
+uv run pre-commit run --all-files  # everything the git hook runs
+{%- if profile == 'fullstack' %}
+./pnpmw test                       # ESLint + Vitest
+./pnpmw run e2e                    # Playwright, with the server and Keycloak running
+{%- endif %}
+```
+
+Call the API with a bearer token of the local Keycloak:
+
+```bash
+TOKEN=$(scripts/dev_token.sh admin admin)
+curl -H "Authorization: Bearer $TOKEN" http://localhost:{{ server_port }}{{ app_path }}/api/account
+```
+
+## 3. Entities
+
+Entities are generated from a YAML answers file, one per entity; the `jdl-to-copier` skill
+(`.agents/skills/jdl-to-copier`) turns a JHipster JDL into those files. See `AGENTS.md` for the
+commands to generate, update and migrate an entity, and for the architecture rules.
+
+## 4. Configuration
+
+Settings come from the environment (`.env` in development). Outside `DJANGO_ENV=dev` every secret is
+mandatory and the app refuses to start without it: `DJANGO_SECRET_KEY`, `TOKEN_ENCRYPTION_KEY`,
+`DB_*`, `OIDC_*`, `JWT_AUDIENCES`, `SITE_URL` and `ALLOWED_ORIGINS`. `.env.example` lists them all.
