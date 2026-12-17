@@ -1,11 +1,14 @@
-from django.urls import include, path
+from django.urls import URLPattern, URLResolver, include, path
 
+from app.core.spa.urls import api_fallback, spa_fallback
 from config.settings import APP_PATH_PREFIX
 
-app_patterns = [
+app_patterns: list[URLPattern | URLResolver] = [
     path("management/", include("app.core.management.urls")),
     path("", include("app.core.security.urls")),
     path("api/", include("app.core.account.urls")),
+    *api_fallback,  # must stay after every api/ route
+    *spa_fallback,  # must stay last
 ]
 
 urlpatterns = [

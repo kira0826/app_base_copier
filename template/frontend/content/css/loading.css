@@ -1,0 +1,97 @@
+.app-loading {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 101vw !important;
+  height: 101vh !important;
+  background-color: white;
+  z-index: 9999999999;
+}
+
+@media (prefers-color-scheme: dark) {
+  .app-loading {
+    background-color: rgb(18, 18, 18);
+  }
+}
+
+.app-loading .lds-icesi {
+  width: min(50vw, 50vh, 200px);
+  height: min(50vw, 50vh, 200px);
+  animation: girar-logo 2.5s linear infinite;
+}
+
+@keyframes girar-logo {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.app-loading--failed {
+  padding: 1rem;
+  text-align: center;
+  font-family:
+    'Plus Jakarta Sans',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: #1f2937;
+}
+
+.app-loading--failed .lds-icesi {
+  animation: none;
+  width: min(30vw, 30vh, 120px);
+  height: min(30vw, 30vh, 120px);
+  margin-bottom: 1.5rem;
+}
+
+.app-loading--failed h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.app-loading--failed p {
+  max-width: 28rem;
+  margin: 0 0 1.5rem;
+  line-height: 1.5;
+  color: #4b5563;
+}
+
+.app-loading--failed button {
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: #5454e9;
+  color: white;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.75;
+  cursor: pointer;
+}
+
+.app-loading--failed button:hover,
+.app-loading--failed button:focus-visible {
+  background-color: #4343c7;
+}
+
+@media (prefers-color-scheme: dark) {
+  .app-loading--failed {
+    color: #f3f4f6;
+  }
+
+  .app-loading--failed p {
+    color: #9ca3af;
+  }
+}

@@ -23,13 +23,14 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "app.core.security.middleware.SecurityHeadersMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
-    "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "app.core.security.middleware.TokenRefreshMiddleware",
     "app.core.security.middleware.CsrfCookieMiddleware",
-    "app.core.security.middleware.SecurityHeadersMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -81,6 +82,10 @@ SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_AGE = 1800
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_COOKIE_PATH = APP_PATH
+
+# SPA built by Vite into build/static and served by WhiteNoise under APP_PATH.
+STATIC_URL = APP_PATH + "/"
+STATIC_ROOT = BASE_DIR / "build" / "static"
 
 APP_PATH_PREFIX = APP_PATH.strip("/") + "/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

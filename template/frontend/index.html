@@ -1,0 +1,61 @@
+<!doctype html>
+<html class="no-js" lang="es" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Portal</title>
+    <meta
+      name="description"
+      content="Accede fácilmente a todos los servicios académicos y administrativos de la Universidad Icesi en un solo portal digital para estudiantes, profesores y colaboradores."
+    />
+    <meta name="google" content="notranslate" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="favicon.ico" />
+    <link rel="manifest" href="manifest.webapp" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" />
+    <link rel="stylesheet" href="content/css/loading.css" />
+    <!-- jhipster-needle-add-resources-to-root - JHipster will add new resources here -->
+  </head>
+  <body>
+    <!--[if lt IE 9]>
+      <p class="browserupgrade">
+        You are using an <strong>outdated</strong> browser. Please <a href="http://browsehappy.com/">upgrade your browser</a> to improve
+        your experience.
+      </p>
+    <![endif]-->
+    <div id="root">
+      <div class="app-loading">
+        <img type="image/svg+xml" src="content/images/icon-icesi-color.svg" class="lds-icesi" alt="loading" />
+      </div>
+    </div>
+    <noscript>
+      <h1>You must enable JavaScript to view this page.</h1>
+    </noscript>
+    <script type="text/javascript">
+      const container = document.querySelector('.app-loading');
+      function showUnavailable() {
+        if (!container.isConnected || container.classList.contains('app-loading--failed')) return;
+        container.classList.add('app-loading--failed');
+        const title = document.createElement('h1');
+        title.textContent = 'Servicio no disponible';
+        const message = document.createElement('p');
+        message.textContent = 'No pudimos cargar esta aplicación en este momento, intenta de nuevo más tarde.';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = 'Reintentar';
+        retry.addEventListener('click', function () {
+          globalThis.location.reload();
+        });
+        container.append(title, message, retry);
+      }
+      globalThis.addEventListener('load', function () {
+        globalThis.setTimeout(showUnavailable, 1000);
+      });
+      globalThis.setTimeout(showUnavailable, 30000);
+    </script>
+    <script type="module" src="./app/index.tsx"></script>
+  </body>
+</html>
