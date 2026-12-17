@@ -2,6 +2,7 @@ import pytest
 
 from app.core.security import authorities
 from app.core.security.authorities import get_authorities_by_username, project_code
+from config.project import APP_PATH
 
 
 @pytest.fixture(autouse=True)
@@ -24,8 +25,10 @@ def test_unknown_user_gets_only_role_user() -> None:
     assert get_authorities_by_username("nadie") == {"ROLE_USER"}
 
 
-def test_project_code_from_app_path() -> None:
-    assert project_code() == "APP_PATH"
+def test_project_code_from_context_path() -> None:
+    """contextPath without slashes, upper case (/mi_portal -> MI_PORTAL)."""
+    assert project_code() == APP_PATH.removeprefix("/").upper()
+    assert "/" not in project_code()
 
 
 @pytest.mark.django_db
@@ -33,7 +36,7 @@ def test_role_of_other_project_is_ignored() -> None:
     from app.core.security.models import Role, UserRecord, UserRole
 
     other = Role.objects.create(id_role=9001, authority="ROLE_OTRO", project="otro_proyecto")
-    mine = Role.objects.create(id_role=9002, authority="ROLE_MIO", project="app_path")
+    mine = Role.objects.create(id_role=9002, authority="ROLE_MIO", project=APP_PATH.removeprefix("/"))
     user = UserRecord.objects.get(username="user")
     UserRole.objects.create(id_user=user, id_role=other)
     UserRole.objects.create(id_user=user, id_role=mine)

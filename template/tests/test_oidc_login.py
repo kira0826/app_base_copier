@@ -26,7 +26,7 @@ def test_authorize_redirects_with_pkce(client: Client, idp: responses.RequestsMo
     assert query["client_id"] == ["web_app"]
     assert query["code_challenge_method"] == ["S256"]
     assert query["code_challenge"][0]
-    assert query["redirect_uri"][0] == "http://localhost:8080/app_path/login/oauth2/code/oidc"
+    assert query["redirect_uri"][0] == f"http://localhost:8080{APP_PATH}/login/oauth2/code/oidc"
     assert query["scope"] == ["openid"]
 
 

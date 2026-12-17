@@ -58,3 +58,12 @@ def test_generated_project_passes_quality_gates(generate) -> None:
 def _example() -> dict[str, object]:
     data: dict[str, object] = yaml.safe_load((REPO / "examples/estudiante.yml").read_text(encoding="utf-8"))
     return data
+
+
+def test_generated_tests_do_not_assume_the_base_project(generate) -> None:
+    """The project's own suite must pass for any name/app_path, so it reads them from config.project."""
+    project: Path = generate(project_name="Mi Portal", app_path="/mi_portal")
+    for path in (project / "tests").rglob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        assert "app_path" not in text, path
+        assert "X-baseApp" not in text, path

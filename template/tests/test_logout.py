@@ -22,7 +22,7 @@ def test_logout_builds_encoded_url_with_allowed_origin(client: Client, idp: resp
     login_session(client, "admin")
     url = _logout(client, "http://localhost:9000")
     assert url.startswith(METADATA["end_session_endpoint"] + "?")
-    assert "post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A9000%2Fapp_path" in url
+    assert f"post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A9000%2F{APP_PATH[1:]}" in url
     assert parse_qs(urlparse(url).query)["id_token_hint"] == ["id-token"]
     assert "principal" not in client.session
     assert client.get(f"{APP_PATH}/api/account").status_code == 401
@@ -32,14 +32,14 @@ def test_logout_builds_encoded_url_with_allowed_origin(client: Client, idp: resp
 def test_logout_ignores_unknown_origin(client: Client, idp: responses.RequestsMock) -> None:
     login_session(client, "admin")
     url = _logout(client, "https://evil.example")
-    assert parse_qs(urlparse(url).query)["post_logout_redirect_uri"] == ["http://localhost:8080/app_path"]
+    assert parse_qs(urlparse(url).query)["post_logout_redirect_uri"] == [f"http://localhost:8080{APP_PATH}"]
 
 
 @pytest.mark.django_db
 def test_logout_without_origin_uses_site_url(client: Client, idp: responses.RequestsMock) -> None:
     login_session(client, "admin")
     url = _logout(client, None)
-    assert parse_qs(urlparse(url).query)["post_logout_redirect_uri"] == ["http://localhost:8080/app_path"]
+    assert parse_qs(urlparse(url).query)["post_logout_redirect_uri"] == [f"http://localhost:8080{APP_PATH}"]
 
 
 @pytest.mark.django_db

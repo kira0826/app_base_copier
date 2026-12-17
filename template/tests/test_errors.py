@@ -4,7 +4,7 @@ import pytest
 from django.test import Client
 
 from app.core.errors.alerts import alert_headers
-from config.project import APP_PATH
+from config.project import APP_NAME, APP_PATH, I18N_PREFIX
 from tests.support import login_session
 
 PROBLEM = "https://www.jhipster.tech/problem"
@@ -66,8 +66,8 @@ def test_unhandled_error_hides_details_in_prod(user_client: Client, settings: An
 def test_bad_request_alert(user_client: Client) -> None:
     response = user_client.get(f"{APP_PATH}/api/test/bad-alert")
     assert response.status_code == 400
-    assert response["X-baseApp-error"] == "error.idexists"
-    assert response["X-baseApp-params"] == "estudiante"
+    assert response[f"X-{APP_NAME}-error"] == "error.idexists"
+    assert response[f"X-{APP_NAME}-params"] == "estudiante"
     body = response.json()
     assert body["message"] == "error.idexists"
     assert body["params"] == "estudiante"
@@ -76,8 +76,8 @@ def test_bad_request_alert(user_client: Client) -> None:
 
 def test_alert_headers() -> None:
     assert alert_headers("created", "estudiante", "5") == {
-        "X-baseApp-alert": "baseApp.estudiante.created",
-        "X-baseApp-params": "5",
+        f"X-{APP_NAME}-alert": f"{I18N_PREFIX}.estudiante.created",
+        f"X-{APP_NAME}-params": "5",
     }
 
 
