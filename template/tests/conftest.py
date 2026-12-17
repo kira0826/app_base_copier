@@ -3,7 +3,7 @@ from collections.abc import Iterator
 import pytest
 import responses
 
-from app.core.security import authorities, oidc
+from app.core.security import authorities, jwt, oidc
 
 ISSUER = "http://localhost:9080/realms/jhipster"
 METADATA = {
@@ -33,6 +33,7 @@ def _test_urls(settings: pytest.FixtureRequest) -> None:
 def _clear_caches() -> None:
     authorities.clear_cache()
     oidc.reset_clients()
+    jwt.reset_jwks()
 
 
 @pytest.fixture

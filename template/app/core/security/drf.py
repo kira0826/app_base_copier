@@ -5,10 +5,12 @@ from typing import TYPE_CHECKING
 from django.http import HttpRequest, HttpResponse
 from django.middleware.csrf import CsrfViewMiddleware
 from rest_framework.authentication import BaseAuthentication
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 
+from app.core.security.authorities import get_authorities_by_username
+from app.core.security.jwt import decode_and_validate, roles_from_claims
 from app.core.security.principal import AppPrincipal, principal_from_session
 from app.core.security.tokens import load_tokens
 
@@ -50,10 +52,26 @@ class OidcSessionAuthentication(BaseAuthentication):
 
 
 class BearerJwtAuthentication(BaseAuthentication):
-    """Resource server (Authorization: Bearer). Implemented in the JWT task."""
+    """Resource server (Authorization: Bearer). Authorities = token roles + database (spec §6.4)."""
 
     def authenticate(self, request: Request) -> tuple[AppPrincipal, None] | None:
-        return None
+        header = request.headers.get("Authorization", "")
+        scheme, _, token = header.partition(" ")
+        if scheme.lower() != "bearer":
+            return None
+        if not token.strip():
+            raise AuthenticationFailed("Invalid token")
+        claims = decode_and_validate(token.strip())
+        login = str(claims["sub"])
+        claim_authorities = roles_from_claims(claims)
+        principal = AppPrincipal(
+            login=login,
+            authorities=claim_authorities | get_authorities_by_username(login),
+            claim_authorities=claim_authorities,
+            attributes=dict(claims),
+            via="jwt",
+        )
+        return principal, None
 
     def authenticate_header(self, request: Request) -> str:
         return WWW_AUTHENTICATE
