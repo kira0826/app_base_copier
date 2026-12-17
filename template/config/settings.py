@@ -103,5 +103,6 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PERMISSION_CLASSES": ["app.core.security.drf.IsAuthenticatedPrincipal"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "EXCEPTION_HANDLER": "app.core.errors.handler.problem_exception_handler",
     "UNAUTHENTICATED_USER": None,
 }
