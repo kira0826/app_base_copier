@@ -42,6 +42,9 @@ DATABASES = {
     }
 }
 
+# Fernet key for the tokens stored in the session (dev default is public on purpose).
+TOKEN_ENCRYPTION_KEY = require("TOKEN_ENCRYPTION_KEY", "ZGV2LW9ubHktdG9rZW4ta2V5LW5vdC1mb3ItcHJvZCE=")
+
 OIDC_ISSUER_URI = require("OIDC_ISSUER_URI", "http://localhost:9080/realms/jhipster")
 OIDC_CLIENT_ID = require("OIDC_CLIENT_ID", "web_app")
 OIDC_CLIENT_SECRET = require("OIDC_CLIENT_SECRET", "web_app")
