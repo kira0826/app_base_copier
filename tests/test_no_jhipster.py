@@ -25,9 +25,13 @@ SPA_GLOBS = (
     "eslint.config.js",
     "playwright.config.ts",
     "pnpm-lock.yaml",
+    ".prettierignore",
+    "tsconfig*.json",
+    "vitest.config.ts",
+    "pnpm-workspace.yaml",
 )
 BACKEND_FILES = ("app/core/errors/handler.py", "config/project.py")
-TEXT_SUFFIXES = {"", ".ts", ".tsx", ".js", ".json", ".html", ".scss", ".css", ".txt", ".yaml", ".cmd", ".py"}
+TEXT_SUFFIXES = {"", ".ts", ".tsx", ".js", ".mjs", ".json", ".html", ".scss", ".css", ".txt", ".yaml", ".cmd", ".py", ".webapp", ".svg"}
 ACCOUNT_I18N = ("activate", "password", "register", "reset", "sessions", "settings", "configuration", "logs", "metrics")
 
 

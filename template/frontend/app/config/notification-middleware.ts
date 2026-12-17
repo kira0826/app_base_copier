@@ -13,7 +13,7 @@ type ToastMessage = {
 
 const addErrorAlert = (message: ToastMessage) => {
   console.error('Error alert:', message);
-  toast.error(message.key ? (translate(message.key, message.data) ?? message.message) : message.message);
+  toast.error((message.key && translate(message.key, message.data)) || message.message);
 };
 
 const getFieldErrorsToasts = (fieldErrors: FieldErrorVM[]): ToastMessage[] =>
@@ -35,6 +35,8 @@ const handleFulfilledAction = (action: any) => {
   let interpolate: Record<string, string>;
   try {
     interpolate = getInterpolateFromHeaders(payload.headers);
+    // A bare id (`12`, `0`) parses as a number, not as a params object: use it as {{ param }}.
+    if (interpolate === null || typeof interpolate !== 'object' || Array.isArray(interpolate)) throw new TypeError('not a params object');
     for (const [key, value] of Object.entries(interpolate)) {
       interpolate[key] = translate(value);
     }

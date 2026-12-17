@@ -45,5 +45,5 @@ export const getInterpolateFromHeaders = (headers: Record<string, any>): Record<
       interpolate = JSON.parse(decodeURIComponent(value));
     }
   }
-  return interpolate || {};
+  return interpolate ?? {};
 };

@@ -332,4 +332,32 @@ describe('Notification Middleware', () => {
       expect(toastMsg).toBe('Revise Campo mínimo');
     });
   });
+
+  describe('alert params', () => {
+    beforeEach(() => {
+      registerTranslations('es', { foo: { created: 'Creado {{ param }}' } });
+      setCurrentLocale('es');
+    });
+
+    afterEach(() => {
+      resetTranslations();
+      registerTranslations('es', {});
+    });
+
+    it.each(['12', '0'])('success toast keeps a numeric id %s', id => {
+      store.dispatch({ type: SUCCESS_TYPE, payload: { status: 201, headers: { 'app-alert': 'foo.created', 'app-params': id } } });
+      expect((toastify.toast as any).success.getCall(0).args[0]).toBe(`Creado ${id}`);
+    });
+  });
+
+  describe('before any translation is loaded', () => {
+    beforeEach(() => resetTranslations());
+
+    afterEach(() => registerTranslations('es', {}));
+
+    it('error toast falls back to the plain message', () => {
+      store.dispatch({ type: ERROR_TYPE, error: { isAxiosError: true, message: 'Network Error' } });
+      expect((toastify.toast as any).error.getCall(0).args[0]).toBe('Network Error');
+    });
+  });
 });
