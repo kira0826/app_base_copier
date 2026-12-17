@@ -19,15 +19,8 @@
         "register": "Crear una cuenta"
       },
       "admin": {
-        "main": "JHipster",
-        "userManagement": "Gestión de usuarios",
-        "tracker": "Registro de usuarios",
-        "metrics": "Métricas",
+        "main": "Administración",
         "health": "Salud",
-        "configuration": "Configuración",
-        "logs": "Logs",
-        "apidocs": "API",
-        "database": "Base de datos",
         "jhipster-needle-menu-add-admin-element": "JHipster will add additional menu entries here (do not translate!)"
       },
       "language": "Idioma",
@@ -91,9 +84,6 @@
     },
     "field": {
       "id": "ID"
-    },
-    "ribbon": {
-      "dev": "Desarrollo"
     },
     "item-count": "Mostrando {{first}} - {{second}} de {{total}} elementos."
   },

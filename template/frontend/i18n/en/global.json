@@ -19,15 +19,8 @@
         "register": "Register"
       },
       "admin": {
-        "main": "JHipster",
-        "userManagement": "User management",
-        "tracker": "User tracker",
-        "metrics": "Metrics",
+        "main": "Administration",
         "health": "Health",
-        "configuration": "Configuration",
-        "logs": "Logs",
-        "apidocs": "API",
-        "database": "Database",
         "jhipster-needle-menu-add-admin-element": "JHipster will add additional menu entries here (do not translate!)"
       },
       "language": "Language",
@@ -91,9 +84,6 @@
     },
     "field": {
       "id": "ID"
-    },
-    "ribbon": {
-      "dev": "Development"
     },
     "item-count": "Showing {{first}} - {{second}} of {{total}} items."
   },

@@ -1,6 +1,5 @@
 import './header.scss';
 
-import { Translate } from 'app/shared/i18n';
 import { LoadingBar } from 'react-redux-loading-bar';
 
 import { Brand } from 'app/shared/layout/header/header-components';
@@ -15,32 +14,15 @@ import SideMenu from 'app/shared/layout/menus/side-menu';
 import { toggleOpen } from 'app/shared/layout/menus/menu.reducer';
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 
-const renderDevRibbon = (isInProduction: boolean, ribbonEnv: string): React.JSX.Element | null =>
-  isInProduction === false ? (
-    <div className="ribbon dev">
-      <a href="/">
-        <Translate contentKey={`global.ribbon.${ribbonEnv}`} />
-      </a>
-    </div>
-  ) : null;
-
-export interface IHeaderProps {
-  ribbonEnv: string;
-  isInProduction: boolean;
-}
-
 export const paddingTop = '90px';
 
-const Header = (props: IHeaderProps) => {
+const Header = () => {
   const dispatch = useAppDispatch();
 
   const temporary = useAppSelector(state => state.menu.temporary);
 
-  /* jhipster-needle-add-element-to-menu - JHipster will add new menu items here */
-
   return (
     <div id="app-header">
-      {renderDevRibbon(props.isInProduction, props.ribbonEnv)}
       <LoadingBar className="loading-bar" />
       <SideMenu />
       <AppBar

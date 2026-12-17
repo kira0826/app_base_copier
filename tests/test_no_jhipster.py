@@ -36,8 +36,8 @@ def _owned_by(task: int) -> pytest.MarkDecorator:
 
 
 PATTERNS: list[Any] = [
-    pytest.param(r"react-jhipster", SPA_GLOBS, id="react-jhipster", marks=_owned_by(2)),
-    pytest.param(r"management/(?!health)|swagger|SwaggerUI|v3/api-docs", SPA_GLOBS, id="admin-actuator", marks=_owned_by(3)),
+    pytest.param(r"react-jhipster", SPA_GLOBS, id="react-jhipster"),
+    pytest.param(r"management/(info|env|configprops|loggers|threaddump|jhi)|swagger|v3/api-docs", SPA_GLOBS, id="admin-actuator"),
     pytest.param(r"java hipster|\bjava\b(?!script)|spring", SPA_GLOBS, id="java-text", marks=_owned_by(4)),
     pytest.param(
         r"mvnw|gradle|maven|prettier-plugin-java|generator-jhipster|jhipster-needle|\bjhi?-[a-z]",

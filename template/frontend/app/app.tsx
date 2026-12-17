@@ -7,7 +7,6 @@ import { BrowserRouter } from 'react-router';
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { ThemedToastContainer } from 'app/shared/util/themed-toast-container';
 import { getSession } from 'app/shared/reducers/authentication';
-import { getProfile } from 'app/shared/reducers/application-profile';
 import Header, { paddingTop } from 'app/shared/layout/header/header';
 import Footer from 'app/shared/layout/footer/footer';
 import ErrorBoundary from 'app/shared/error/error-boundary';
@@ -95,13 +94,10 @@ export const App = () => {
 
   useEffect(() => {
     dispatch(getSession());
-    dispatch(getProfile());
   }, [dispatch]);
 
   const isAuthenticated = useAppSelector(state => state.authentication.isAuthenticated);
   const currentLocale = useAppSelector(state => state.locale.currentLocale);
-  const ribbonEnv = useAppSelector(state => state.applicationProfile.ribbonEnv);
-  const isInProduction = useAppSelector(state => state.applicationProfile.inProduction);
 
   useEffect(() => {
     if (currentLocale) {
@@ -242,7 +238,7 @@ export const App = () => {
           <div style={{ display: 'flex', flexGrow: 1, width: '100%' }}>
             <ThemedToastContainer />
             <ErrorBoundary>
-              <Header ribbonEnv={ribbonEnv} isInProduction={isInProduction} />
+              <Header />
             </ErrorBoundary>
             <div style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, overflow: 'hidden' }}>
               <Box

@@ -5,19 +5,11 @@ export const navbarSelector = '[data-cy="navbar"]';
 export const sideMenuSelector = '[data-cy="sideMenu"]';
 export const adminMenuSelector = '[data-cy="adminMenu"]';
 export const accountMenuSelector = '[data-cy="accountMenu"]';
-export const registerItemSelector = '[data-cy="register"]';
-export const settingsItemSelector = '[data-cy="settings"]';
-export const passwordItemSelector = '[data-cy="passwordItem"]';
 export const loginItemSelector = '[data-cy="login"]';
 export const logoutItemSelector = '[data-cy="logout"]';
 export const entityItemSelector = '[data-cy="entity"]';
 
-export const userManagementPageHeadingSelector = '[data-cy="userManagementPageHeading"]';
-export const swaggerPageSelector = '[class="swagger-ui"]';
-export const metricsPageHeadingSelector = '[data-cy="metricsPageHeading"]';
 export const healthPageHeadingSelector = '[data-cy="healthPageHeading"]';
-export const logsPageHeadingSelector = '[data-cy="logsPageHeading"]';
-export const configurationPageHeadingSelector = '[data-cy="configurationPageHeading"]';
 
 import fs from 'fs';
 import path from 'path';
@@ -122,9 +114,4 @@ export async function clickOnAdminMenuItem(page: Page, item: string) {
   }
 
   await targetItem.click();
-}
-
-export async function getManagementInfo(page: Page) {
-  const response = await page.request.get(`${environment.PATH}/management/info`);
-  return (await response.json()) as { activeProfiles: string[] };
 }
