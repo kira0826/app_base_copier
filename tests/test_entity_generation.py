@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -184,4 +185,17 @@ def test_field_change_keeps_the_applied_first_migration(template_repo: Path, pro
     copier.run_update(project, answers_file=".copier-answers.entity-programa.yml", data={"fields": fields},
                       defaults=True, unsafe=True, quiet=True, overwrite=True)
     assert "codigo = models.CharField" in (project / "app/entities/programa/models.py").read_text(encoding="utf-8")
+    assert migration.read_text(encoding="utf-8") == before
+
+
+def test_format_script_never_touches_migrations(template_repo: Path, project: Path) -> None:
+    """A migration may already be applied: formatting it on a later `copier update` would rewrite it."""
+    _entity(template_repo, project, _example())
+    ruff = Path(sys.executable).parent / "ruff"
+    (project / ".venv" / "bin").mkdir(parents=True)
+    (project / ".venv" / "bin" / "ruff").symlink_to(ruff)
+    migration = project / "app/entities/estudiante/migrations/0001_initial.py"
+    before = migration.read_text(encoding="utf-8")
+    subprocess.run(["sh", "scripts/format_entity.sh", "estudiante", "estudiante", "estudiante"],
+                   cwd=project, check=True, capture_output=True)
     assert migration.read_text(encoding="utf-8") == before

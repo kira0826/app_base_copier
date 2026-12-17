@@ -40,14 +40,14 @@ filterwarnings = ["ignore:No directory at:UserWarning"]
 [tool.ruff]
 line-length = 120
 target-version = "py314"
-extend-exclude = [".agents", "node_modules", "build"]
+# Migrations are excluded: an applied migration must never be rewritten (lint or format).
+extend-exclude = [".agents", "node_modules", "build", "app/entities/*/migrations"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "DJ"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]
-"app/entities/*/migrations/*" = ["E501"]
 
 [tool.mypy]
 strict = true

@@ -9,8 +9,8 @@ kebab=$2
 camel=$3
 
 if [ -x .venv/bin/ruff ]; then
-  .venv/bin/ruff check --fix --quiet "app/entities/$snake" "tests/entities/test_${snake}_api.py" || true
-  .venv/bin/ruff format --quiet "app/entities/$snake" "tests/entities/test_${snake}_api.py"
+  .venv/bin/ruff check --fix --quiet --force-exclude "app/entities/$snake" "tests/entities/test_${snake}_api.py" || true
+  .venv/bin/ruff format --quiet --force-exclude "app/entities/$snake" "tests/entities/test_${snake}_api.py"
 fi
 
 if [ -d node_modules ] && [ -d "frontend/app/entities/$kebab" ]; then
