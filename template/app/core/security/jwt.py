@@ -14,7 +14,7 @@ from rest_framework.exceptions import AuthenticationFailed
 from app.core.security.oidc import server_metadata
 
 ALGORITHMS = ["RS256", "RS384", "RS512", "ES256"]
-AUDIENCES = frozenset({"account", "api://default"})
+DEFAULT_AUDIENCES = ("account", "api://default")  # same as JHipster's AudienceValidator
 ROLE_CLAIMS = ("groups", "roles", "https://www.jhipster.tech/roles")
 JWKS_TTL = 3600
 CLOCK_SKEW = 60
@@ -61,7 +61,8 @@ def decode_and_validate(token: str) -> Mapping[str, Any]:
     except (JoseError, ValueError, KeyError, requests.RequestException) as exc:
         raise AuthenticationFailed("Invalid token") from exc
     claims: Mapping[str, Any] = decoded.claims
-    if not _audiences(claims) & AUDIENCES:
+    allowed = set(getattr(settings, "JWT_AUDIENCES", DEFAULT_AUDIENCES))
+    if not _audiences(claims) & allowed:
         raise AuthenticationFailed("Invalid token")
     return claims
 

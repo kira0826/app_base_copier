@@ -52,6 +52,9 @@ OIDC_ISSUER_URI = require("OIDC_ISSUER_URI", "http://localhost:9080/realms/jhips
 OIDC_CLIENT_ID = require("OIDC_CLIENT_ID", "web_app")
 OIDC_CLIENT_SECRET = require("OIDC_CLIENT_SECRET", "web_app")
 OIDC_USE_PKCE = require("OIDC_USE_PKCE", "true").lower() in {"1", "true", "yes"}
+# Accepted "aud" values for bearer JWTs. JHipster accepts account and api://default; "account" is
+# realm-wide in Keycloak, so production should set an audience specific to this API (audience mapper).
+JWT_AUDIENCES = require("JWT_AUDIENCES", "account,api://default").split(",")
 SITE_URL = require("SITE_URL", f"http://localhost:{SERVER_PORT}")
 ALLOWED_ORIGINS = require("ALLOWED_ORIGINS", f"http://localhost:{SERVER_PORT},http://localhost:9000").split(",")
 

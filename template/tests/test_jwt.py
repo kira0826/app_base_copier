@@ -108,3 +108,10 @@ def test_groups_claim_takes_precedence() -> None:
     assert roles_from_claims({"roles": ["ROLE_B", "X"]}) == {"ROLE_B"}
     assert roles_from_claims({"https://www.jhipster.tech/roles": ["ROLE_C"]}) == {"ROLE_C"}
     assert roles_from_claims({}) == frozenset()
+
+
+@pytest.mark.django_db
+def test_audiences_are_configurable(client: Client, jwks: responses.RequestsMock, settings: Any) -> None:
+    settings.JWT_AUDIENCES = ["web_app"]
+    assert account(client, make_token(aud=["account"])).status_code == 401
+    assert account(client, make_token(aud=["web_app"])).status_code == 200
