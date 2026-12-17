@@ -1,14 +1,15 @@
 """Django settings. Project values live in config/project.py; secrets come from the environment."""
 
-import os
 from pathlib import Path
 
-from config.project import APP_PATH
+from config.env import django_env, load_dotenv, require
+from config.project import APP_PATH, SERVER_PORT
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DJANGO_ENV = os.environ.get("DJANGO_ENV", "dev")
+load_dotenv(BASE_DIR / ".env")
+DJANGO_ENV = django_env()
 DEBUG = DJANGO_ENV == "dev"
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key")  # noqa: S105  (Task 2 makes it fail-closed)
+SECRET_KEY = require("DJANGO_SECRET_KEY", "dev-only-insecure-key")
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
 
 INSTALLED_APPS = [
@@ -29,7 +30,21 @@ MIDDLEWARE = [
 ROOT_URLCONF = "config.urls"
 ASGI_APPLICATION = "config.asgi.application"
 WSGI_APPLICATION = "config.wsgi.application"
-DATABASES: dict[str, dict[str, object]] = {}
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.oracle",
+        "NAME": f"{require('DB_HOST', 'localhost')}:{require('DB_PORT', '1521')}/{require('DB_SERVICE', 'FREEPDB1')}",
+        "USER": require("DB_USERNAME", "system"),
+        "PASSWORD": require("DB_PASSWORD", "oracle"),
+        "TEST": {"USER": "test_app", "PASSWORD": "test_app", "TBLSPACE": "test_app", "TBLSPACE_TMP": "test_app_tmp"},
+    }
+}
+
+OIDC_ISSUER_URI = require("OIDC_ISSUER_URI", "http://localhost:9080/realms/jhipster")
+OIDC_CLIENT_ID = require("OIDC_CLIENT_ID", "web_app")
+OIDC_CLIENT_SECRET = require("OIDC_CLIENT_SECRET", "web_app")
+SITE_URL = require("SITE_URL", f"http://localhost:{SERVER_PORT}")
+ALLOWED_ORIGINS = require("ALLOWED_ORIGINS", f"http://localhost:{SERVER_PORT},http://localhost:9000").split(",")
 
 LANGUAGE_CODE = "es"
 TIME_ZONE = "UTC"

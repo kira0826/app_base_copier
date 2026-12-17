@@ -1,0 +1,37 @@
+# Keycloak with the same realm as app_base_jh (client web_app, users admin/admin and user/user).
+# Run from the project root: docker compose --project-directory . -f docker/keycloak.yml up --wait
+# Ports come from ./.env (KEYCLOAK_PORT default 9080, KEYCLOAK_HTTPS_PORT 9443, KEYCLOAK_MANAGEMENT_PORT 9990).
+name: {{ project_slug }}-django
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    command: 'start-dev --import-realm'
+    network_mode: host
+    volumes:
+      - ./docker/realm-config:/opt/keycloak/data/import
+    environment:
+      - KC_DB=dev-file
+      - KEYCLOAK_ADMIN=admin
+      - KEYCLOAK_ADMIN_PASSWORD=admin
+      - KC_HTTP_PORT=${KEYCLOAK_PORT:-9080}
+      - KC_HTTPS_PORT=${KEYCLOAK_HTTPS_PORT:-9443}
+      - KC_HEALTH_ENABLED=true
+      - KC_HTTP_MANAGEMENT_PORT=${KEYCLOAK_MANAGEMENT_PORT:-9990}
+      - JAVA_OPTS_APPEND=-Xms256m -Xmx1024m
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          "exec 3<>/dev/tcp/127.0.0.1/${KEYCLOAK_MANAGEMENT_PORT:-9990} && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -m 1 status | grep UP || exit 1",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 50
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 1024M
+        reservations:
+          memory: 256M

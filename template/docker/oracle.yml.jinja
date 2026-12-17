@@ -1,0 +1,30 @@
+# Oracle Free with the same seed as app_base_jh (Banner mock tables, APP_* roles).
+# Run from the project root: docker compose --project-directory . -f docker/oracle.yml up --wait
+# Ports come from ./.env (ORACLE_PORT, default 1521).
+name: {{ project_slug }}-django
+services:
+  oracle:
+    image: gvenzl/oracle-free:slim
+    ports:
+      - '${ORACLE_PORT:-1521}:1521'
+    environment:
+      - ORACLE_PASSWORD=oracle
+    healthcheck:
+      test: ['CMD-SHELL', 'healthcheck.sh']
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      - ./docker/oracle-init:/container-entrypoint-initdb.d:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2560M
+        reservations:
+          memory: 1024M
+
+volumes:
+  oracle-data:
