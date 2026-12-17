@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from app.core.entities_registry import discover_entity_apps
 from config.env import django_env, load_dotenv, require
 from config.project import APP_PATH, SERVER_PORT
 
@@ -19,6 +20,7 @@ INSTALLED_APPS = [
     "app.core",
     "app.core.security",
     "app.core.banner",
+    *discover_entity_apps(Path(__file__).resolve().parent.parent / "app" / "entities"),
 ]
 
 MIDDLEWARE = [

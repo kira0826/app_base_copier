@@ -5,13 +5,15 @@ import { useLocation } from 'react-router';
 import { useAppSelector } from 'app/config/store';
 import { hasAnyAuthority } from 'app/shared/auth/private-route';
 import { resolveNodeFromPathname } from 'app/shared/util/url-utils';
+import { collectEntityItems, type EntityModule } from 'app/entities/registry';
 
 export type IEntity = INode & {
   Component?: () => React.JSX.Element;
   authorities: AuthorityType[];
 };
 
-export const entityItems: IEntity[] = [];
+// Every entity generated under app/entities/<kebab>/index.ts appears in the menu and routes (no needles).
+export const entityItems: IEntity[] = collectEntityItems(import.meta.glob<EntityModule>('../../../entities/*/index.ts', { eager: true }));
 
 const flattenNodes = (nodes: INode[]): INode[] =>
   nodes.flatMap(node => (node.items?.length ? [node, ...flattenNodes(node.items)] : [node]));
