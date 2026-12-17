@@ -1,0 +1,49 @@
+# Copier template: Django + DRF monolith ported from app_base_jh (main @ 7c3c360).
+_min_copier_version: "9.19.1"
+_subdirectory: template
+_templates_suffix: .jinja
+_preserve_symlinks: true
+_answers_file: .copier-answers.yml
+
+project_name:
+  type: str
+  help: Nombre visible del proyecto
+  validator: "{% if not project_name.strip() %}El nombre es obligatorio{% endif %}"
+
+project_slug:
+  type: str
+  help: Nombre técnico (minúsculas y guion bajo)
+  default: "{{ project_name.strip() | lower | replace(' ', '_') | replace('-', '_') }}"
+  validator: "{% if not (project_slug | regex_search('^[a-z][a-z0-9_]*$')) %}Solo minúsculas, dígitos y guion bajo, empezando por letra{% endif %}"
+
+app_path:
+  type: str
+  help: Context path (como server.servlet.context-path)
+  default: "/{{ project_slug }}"
+  validator: >-
+    {% if not app_path.startswith('/') or app_path.endswith('/') or app_path == '/' %}Debe empezar por / y no terminar en /{% endif %}
+
+profile:
+  type: str
+  help: Perfil del proyecto
+  choices:
+    Fullstack (backend + SPA): fullstack
+    Solo backend: backend
+  default: fullstack
+
+usa_banner:
+  type: bool
+  help: ¿El proyecto lee Banner (SPRIDEN, SPBPERS, ZSRFOTOS, GORIROL)?
+  default: true
+
+server_port:
+  type: int
+  help: Puerto local del backend
+  default: 8080
+
+app_name:
+  type: str
+  when: false
+  default: >-
+    {%- set parts = project_slug.split('_') -%}
+    {{ parts[0] }}{% for p in parts[1:] %}{{ p | capitalize }}{% endfor %}App

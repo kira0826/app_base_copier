@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.ruff_cache/
+build/
+node_modules/
+.env

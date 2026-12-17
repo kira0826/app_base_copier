@@ -1,0 +1,22 @@
+[project]
+name = "app-base-copier"
+version = "0.1.0"
+description = "Copier template: Django + DRF monolith ported from app_base_jh"
+requires-python = ">=3.14,<3.15"
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+  "copier==9.19.1",
+  "pytest==9.2.0",
+  "jsonschema==4.25.1",
+  "pyyaml==6.0.3",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "template/.agents/skills/jdl-to-copier/tests"]
+markers = ["slow: generates a project and runs its tooling"]
+addopts = "-p no:cacheprovider"
+filterwarnings = ["ignore::copier.errors.DirtyLocalWarning"]
