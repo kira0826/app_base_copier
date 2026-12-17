@@ -1,0 +1,33 @@
+/** Programa académico */
+entity Programa {
+  nombre String required maxlength(100)
+  codigo String required unique minlength(3) maxlength(10) pattern(/^[A-Z0-9]+$/)
+}
+entity Estudiante {
+  nombre String required maxlength(100)
+  creditos Integer min(0) max(300)
+  promedio BigDecimal min(0) max(5.5)
+  fechaIngreso LocalDate
+  estado EstadoEstudiante
+  foto ImageBlob
+}
+enum EstadoEstudiante { ACTIVO, INACTIVO, GRADUADO }
+@Banner
+@Authorities("ROLE_ADMIN")
+@PrimaryKey("pidm,roleGroup,role")
+entity Audiencia(GORIROL) {
+  @Column("GORIROL_PIDM") pidm Integer required
+  @Column("GORIROL_ROLE_GROUP") roleGroup String required
+  @Column("GORIROL_ROLE") role String required
+}
+entity Solicitud {
+  @BannerRef estudianteBanner Integer required
+  motivo TextBlob
+}
+relationship ManyToOne { Estudiante{programa(nombre) required} to Programa }
+relationship ManyToOne { Solicitud{owner} to User with builtInEntity }
+paginate Estudiante with pagination
+filter Estudiante
+service Estudiante with serviceImpl
+dto * with mapstruct
+search Programa with elasticsearch

@@ -21,6 +21,10 @@ Ciclo de trabajo del ejecutor:
 - Regenerar el proyecto de prueba: `scripts/gen.sh` (Task 1) → `../_generated/base`.
 - Correr las pruebas dentro del proyecto generado.
 
+## Skill `jdl-to-copier` (construida antes de este plan)
+
+Ya existe en `template/.agents/skills/jdl-to-copier/` (expuesta en este repo por `.claude/skills/jdl-to-copier`). Fija el **contrato del YAML de entidad**: `references/entity-yaml.schema.json` (`schema_version: 1`, nombres en camelCase como en JDL). La subplantilla de entidad (Task 12) implementa ese esquema, y el ejemplo de Task 13 se produce con la skill a partir de un JDL. Si una tarea necesita cambiar el esquema, se cambia en la skill (esquema, script, referencias y sus pruebas) en el mismo commit.
+
 ## Global Constraints
 
 - **Referencia:** `app_base_jh` se lee **solo desde `main`** (`git -C /home/curaca/semillero/app_base_jh show main:<ruta>` o `git archive main`), nunca desde su directorio de trabajo. No se cambia de rama en ese repositorio. Commit de referencia: `7c3c360`.
@@ -55,7 +59,8 @@ Ciclo de trabajo del ejecutor:
 ### Task 1: Plantilla mínima que genera un Django que arranca
 
 **Files:**
-- Create: `copier.yml`, `scripts/gen.sh`, `tests/test_generation.py`, `pyproject.toml` (repositorio de la plantilla: dependencias de desarrollo `copier==9.19.1`, `pytest==9.2.0`)
+- Create: `copier.yml`, `scripts/gen.sh`, `tests/test_generation.py`, `pyproject.toml` (repositorio de la plantilla: dependencias de desarrollo `copier==9.19.1`, `pytest==9.2.0`, `jsonschema`, `pyyaml`; `testpaths` incluye `template/.agents/skills/jdl-to-copier/tests`)
+- Create: `template/.claude/skills` → symlink a `../.agents/skills` (como en `app_base_jh`); `copier.yml` con `_preserve_symlinks: true`
 - Create: `template/pyproject.toml.jinja`, `template/.python-version`, `template/manage.py`, `template/config/{__init__,settings,urls,asgi,wsgi}.py`, `template/config/project.py.jinja`, `template/app/__init__.py`, `template/app/core/{__init__,apps}.py`, `template/app/core/management/{__init__,views,urls}.py`, `template/app/entities/__init__.py`, `template/tests/{__init__,conftest}.py`, `template/tests/test_health.py`, `template/.copier-answers.yml.jinja`, `template/.gitignore`
 
 **Interfaces:**
@@ -67,6 +72,7 @@ Ciclo de trabajo del ejecutor:
 
 - [ ] **Step 1: Escribir las pruebas de generación que fallan** (`tests/test_generation.py`; usan `copier.run_copy` hacia `tmp_path`)
   - `test_default_generation_creates_django_project`: existen `manage.py`, `config/project.py` y `.copier-answers.yml`. `config/project.py` contiene `APP_PATH = "/app_path"` y `APP_NAME = "baseApp"`.
+  - `test_skill_is_shipped`: existen `.agents/skills/jdl-to-copier/SKILL.md` y el symlink `.claude/skills` → `../.agents/skills`.
   - `test_app_path_validator_rejects_trailing_slash`: `app_path="/x/"` lanza el error de validación de Copier.
 - [ ] **Step 2: Correr y ver que fallan.** `uv run pytest tests/test_generation.py -v` → FAIL (no hay `copier.yml`).
 - [ ] **Step 3: Crear `copier.yml` y el esqueleto de `template/`.** Settings: `DJANGO_ENV` (por defecto `dev`), `USE_TZ = True`, `TIME_ZONE = "UTC"`, `LANGUAGE_CODE = "es"`. `INSTALLED_APPS` con `django.contrib.contenttypes`, `django.contrib.sessions`, `rest_framework` y `app.core`, **sin** `django.contrib.auth` ni admin. `config/urls.py` monta `path(APP_PATH.lstrip("/") + "/", include(...))`.
@@ -396,7 +402,7 @@ uv run uvicorn config.asgi:application --port 8080
 **Alcance:** tipos `String`, `Integer`, `Long`, `BigDecimal`, `Boolean`, `LocalDate`, `Instant`; validaciones `required`, `minlength`, `maxlength`, `min`, `max`; `pagination: pagination | no`. Sin relaciones, filtros, `banner` ni `BannerRef`: si aparecen, la generación falla con un mensaje (llegan en el plan 3).
 
 **Files:**
-- Create: `entity/copier.yml` (`_subdirectory: template`; preguntas `entity` (PascalCase), `table` (opcional), `pagination`, `fields` (tipo `yaml`), `read_only` (bool); validadores que rechazan tipos y opciones fuera del alcance)
+- Create: `entity/copier.yml` (`_subdirectory: template`; `_answers_file: .copier-answers.entity-{{ entity_kebab }}.yml`; una pregunta por clave del esquema de la skill (`schema_version`, `entity`, `documentation`, `table`, `banner`, `read_only`, `pagination`, `filtering`, `authorities`, `primary_key`, `fields` y `relationships` de tipo `yaml`); valores derivados ocultos (`when: false`): `entity_snake`, `entity_kebab`, `entity_camel`, `entity_plural`; validadores que rechazan lo que la subplantilla v1 aún no soporta)
 - Create en `entity/template/`:
   - `app/entities/{{ entity_snake }}/{__init__,apps,models,serializers,services,views,urls}.py.jinja` y `migrations/{__init__,0001_initial}.py.jinja`
   - `frontend/app/entities/{{ entity_kebab }}/{index.ts,{{ entity_kebab }}.reducer.ts,{{ entity_kebab }}.tsx,{{ entity_kebab }}-detail.tsx,{{ entity_kebab }}-update.tsx,{{ entity_kebab }}-delete-dialog.tsx}.jinja`
@@ -416,16 +422,28 @@ uv run uvicorn config.asgi:application --port 8080
   - `PATCH /api/<plural>/{id}` → 200, actualización parcial.
   - `DELETE /api/<plural>/{id}` → 204 y `alert_headers("deleted")`.
   - Las escrituras del servicio van en `transaction.atomic()` (SEC-12).
-  - Mapeo de tipos: `String`→`CharField(max_length=maxlength or 255)`, `Integer`→`IntegerField`, `Long`→`BigIntegerField`, `BigDecimal`→`DecimalField(max_digits=21, decimal_places=2)`, `Boolean`→`BooleanField`, `LocalDate`→`DateField`, `Instant`→`DateTimeField`; `required: false` → `null=True, blank=True`. Tabla por defecto: `APP_<ENTITY_UPPER_SNAKE>`.
+  - Mapeo de tipos, validaciones y nombres: exactamente `template/.agents/skills/jdl-to-copier/references/type-mapping.md` para el subconjunto de esta tarea. Los nombres de campo del YAML son camelCase: el atributo Django es snake_case (`fecha_ingreso`), la columna `UPPER_SNAKE` (`FECHA_INGRESO`) y el JSON de la API camelCase (`fechaIngreso`), como JHipster. Tabla por defecto: `APP_<ENTITY_UPPER_SNAKE>`.
   - UI MUI: mismos `data-cy` que genera JHipster (`entityTable`, `entityCreateButton`, `entityDetailsButton`, `entityEditButton`, `entityDeleteButton`, `entityCreateSaveButton`, `entityConfirmDeleteButton`, `<campo>` en cada input).
   - Nombres derivados (los calcula `copier.yml`): `entity_snake`, `entity_kebab`, `entity_camel`, `entity_plural`.
 
 - [ ] **Step 1: Escribir las pruebas que fallan** en `tests/test_entity_generation.py`: generar un proyecto en `tmp_path` y luego la entidad con `examples/estudiante.yml`.
   - `test_entity_files_created`: existen `app/entities/estudiante/models.py`, `migrations/0001_initial.py`, `frontend/app/entities/estudiante/index.ts` y `.copier-answers.entity-estudiante.yml`.
-  - `test_out_of_scope_options_rejected`: un YAML con `relationships` → error de validación de Copier.
+  - `test_out_of_scope_options_rejected`: un YAML válido según el esquema pero con `relationships` → error de validación de Copier (fuera del alcance v1).
+  - `test_example_matches_skill_schema`: `examples/estudiante.yml` valida contra `entity-yaml.schema.json`.
   - `test_regenerating_one_entity_keeps_others`: generar `Estudiante` y `Programa`, luego `copier update --answers-file .copier-answers.entity-estudiante.yml --defaults` → los archivos de `programa` no cambian.
 - [ ] **Step 2: Correr y ver que fallan.** `uv run pytest tests/test_entity_generation.py -v` → FAIL.
-- [ ] **Step 3: Crear `examples/estudiante.yml`** con: `entity: Estudiante`, `pagination: pagination`, campos `nombre` (String, `required`, `maxlength 100`), `codigo` (String, `required`, `minlength 3`, `maxlength 9`), `creditos` (Integer, `min 0`, `max 300`), `activo` (Boolean), `fecha_ingreso` (LocalDate).
+- [ ] **Step 3: Crear el ejemplo con la skill.** Escribir `examples/estudiante.jdl`:
+  ```jdl
+  entity Estudiante {
+    nombre String required maxlength(100)
+    codigo String required minlength(3) maxlength(9)
+    creditos Integer min(0) max(300)
+    activo Boolean
+    fechaIngreso LocalDate
+  }
+  pagination Estudiante with pagination
+  ```
+  Seguir `jdl-to-copier` (JSON con el JHipster de `app_base_jh` en un directorio scratch, luego el script) y guardar el resultado como `examples/estudiante.yml`. El reporte debe salir sin bloqueos.
 - [ ] **Step 4: Implementar la subplantilla.** La prueba generada `test_estudiante_api.py` cubre: crear (201 y cabeceras de alerta), listar paginado (`X-Total-Count`, `Link`), obtener, `PUT` con `id` distinto (400 `idinvalid`), validación (`nombre` faltante → `fieldErrors[0].message == "NotNull"`), borrar (204), y sin sesión → 401.
 - [ ] **Step 5: Verificar en la plantilla.** `uv run pytest tests/test_entity_generation.py -v` → PASS.
 - [ ] **Step 6: Commit.** `feat(entity): copier subtemplate generating a crud entity`
@@ -433,7 +451,7 @@ uv run uvicorn config.asgi:application --port 8080
 ### Task 13: Entidad de ejemplo de punta a punta
 
 **Files:**
-- Modify: `scripts/gen.sh` (opción `--with-example` que aplica `examples/estudiante.yml` con `copier copy --trust --data-file examples/estudiante.yml --answers-file .copier-answers.entity-estudiante.yml entity <OUT>`)
+- Modify: `scripts/gen.sh` (opción `--with-example` que aplica `examples/estudiante.yml` con `copier copy --trust --data-file "$REPO/examples/estudiante.yml" --answers-file .copier-answers.entity-estudiante.yml "$REPO/entity" <OUT>`, donde `REPO` es la ruta **absoluta** del repositorio: una ruta relativa rompe `copier update`)
 
 - [ ] **Step 1: Generar el proyecto con la entidad.** `scripts/gen.sh --with-example` → `../_generated/base/app/entities/estudiante/` existe.
 - [ ] **Step 2: Migrar y probar el backend.** `uv run python manage.py migrate && uv run pytest tests -v` → PASS, incluido `tests/entities/test_estudiante_api.py`.

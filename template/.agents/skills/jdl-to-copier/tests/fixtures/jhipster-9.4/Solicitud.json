@@ -1,0 +1,30 @@
+{
+  "annotations": {},
+  "applications": ["*"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "estudianteBanner",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required"],
+      "options": {
+        "bannerRef": true
+      }
+    },
+    {
+      "fieldName": "motivo",
+      "fieldType": "TextBlob"
+    }
+  ],
+  "name": "Solicitud",
+  "relationships": [
+    {
+      "otherEntityName": "user",
+      "relationshipName": "owner",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipWithBuiltInEntity": true
+    }
+  ],
+  "service": "serviceClass"
+}
