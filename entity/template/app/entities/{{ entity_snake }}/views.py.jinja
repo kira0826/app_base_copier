@@ -1,4 +1,5 @@
-{%- set guard = ('HasAnyAuthority(' ~ (authorities | map('tojson') | join(', ')) ~ ')') if authorities else 'IsAuthenticatedPrincipal' -%}
+{#- Same default as the UI route guard (index.ts): ROLE_USER when the YAML declares no authorities. -#}
+{%- set guard = 'HasAnyAuthority(' ~ ((authorities or ['ROLE_USER']) | map('tojson') | join(', ')) ~ ')' -%}
 """REST resource of {{ entity }}: same contract as JHipster's {{ entity }}Resource (/api/{{ entity_plural }})."""
 
 from typing import Any
@@ -15,7 +16,7 @@ from app.core.pagination import page_request, pagination_headers
 {%- else %}
 from app.core.pagination import sort_order
 {%- endif %}
-from app.core.security.drf import {{ 'HasAnyAuthority' if authorities else 'IsAuthenticatedPrincipal' }}
+from app.core.security.drf import HasAnyAuthority
 from app.entities.{{ entity_snake }} import services
 from app.entities.{{ entity_snake }}.serializers import JSON_TO_MODEL, {{ entity }}Serializer
 

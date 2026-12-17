@@ -138,3 +138,9 @@ def test_delete(api: Client) -> None:
 def test_requires_session(client: Client) -> None:
     assert client.get(URL).status_code == 401
     assert client.post(URL, VALID, content_type="application/json").status_code == 401
+
+
+@pytest.mark.django_db
+def test_requires_authority(client: Client) -> None:
+    login_session(client, "admin", authorities=frozenset({"ROLE_OTHER"}))
+    assert client.get(URL).status_code == 403
