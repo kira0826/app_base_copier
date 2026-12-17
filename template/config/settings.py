@@ -48,6 +48,7 @@ TOKEN_ENCRYPTION_KEY = require("TOKEN_ENCRYPTION_KEY", "ZGV2LW9ubHktdG9rZW4ta2V5
 OIDC_ISSUER_URI = require("OIDC_ISSUER_URI", "http://localhost:9080/realms/jhipster")
 OIDC_CLIENT_ID = require("OIDC_CLIENT_ID", "web_app")
 OIDC_CLIENT_SECRET = require("OIDC_CLIENT_SECRET", "web_app")
+OIDC_USE_PKCE = require("OIDC_USE_PKCE", "true").lower() in {"1", "true", "yes"}
 SITE_URL = require("SITE_URL", f"http://localhost:{SERVER_PORT}")
 ALLOWED_ORIGINS = require("ALLOWED_ORIGINS", f"http://localhost:{SERVER_PORT},http://localhost:9000").split(",")
 
@@ -65,6 +66,15 @@ LANGUAGE_CODE = "es"
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
+
+# Server-side session (BFF): HttpOnly cookie, 30 min idle timeout like the Tomcat session.
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SECURE = DJANGO_ENV != "dev"
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_AGE = 1800
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_PATH = APP_PATH
 
 APP_PATH_PREFIX = APP_PATH.strip("/") + "/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
