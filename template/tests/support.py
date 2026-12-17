@@ -10,7 +10,12 @@ from app.core.security.principal import AppPrincipal, save_principal
 from app.core.security.tokens import TokenSet, store_tokens
 
 
-def login_session(client: Client, username: str, attributes: dict[str, Any] | None = None) -> None:
+def login_session(
+    client: Client,
+    username: str,
+    attributes: dict[str, Any] | None = None,
+    expires_at: int | None = None,
+) -> None:
     """Build the server session exactly as complete_login does, without an identity provider."""
     session = client.session
     principal = AppPrincipal(
@@ -21,6 +26,11 @@ def login_session(client: Client, username: str, attributes: dict[str, Any] | No
     save_principal(session, principal)
     store_tokens(
         session,
-        TokenSet(access_token="access", refresh_token="refresh", id_token="id", expires_at=int(time.time()) + 300),
+        TokenSet(
+            access_token="access",
+            refresh_token="refresh-secret",
+            id_token="id-token",
+            expires_at=int(time.time()) + 300 if expires_at is None else expires_at,
+        ),
     )
     session.save()

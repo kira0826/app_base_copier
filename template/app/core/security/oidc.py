@@ -3,10 +3,12 @@
 Authorities on this path come from the database only (UserServiceImpl), never from token claims.
 """
 
+import time
 from collections.abc import Mapping
 from functools import lru_cache
 from typing import Any
 
+import requests
 from authlib.common.errors import AuthlibBaseError
 from authlib.integrations.django_client import DjangoOAuth2App, OAuth
 from django.conf import settings
@@ -44,6 +46,44 @@ def oidc_client() -> DjangoOAuth2App:
         settings.OIDC_CLIENT_ID,
         settings.OIDC_CLIENT_SECRET,
         bool(getattr(settings, "OIDC_USE_PKCE", True)),
+    )
+
+
+def reset_clients() -> None:
+    """Forget cached clients and discovery documents (tests, settings changes)."""
+    _client.cache_clear()
+
+
+def server_metadata() -> dict[str, Any]:
+    metadata: dict[str, Any] = oidc_client().load_server_metadata()
+    return metadata
+
+
+class TokenRefreshError(Exception):
+    pass
+
+
+def refresh_tokens(tokens: TokenSet) -> TokenSet:
+    """refresh_token grant against the token endpoint; keeps the old refresh/id token when not rotated."""
+    if not tokens.refresh_token:
+        raise TokenRefreshError("no refresh token")
+    try:
+        response = requests.post(
+            server_metadata()["token_endpoint"],
+            data={"grant_type": "refresh_token", "refresh_token": tokens.refresh_token},
+            auth=(settings.OIDC_CLIENT_ID, settings.OIDC_CLIENT_SECRET),
+            timeout=10,
+        )
+    except (requests.RequestException, KeyError) as exc:
+        raise TokenRefreshError(type(exc).__name__) from None
+    if response.status_code != 200:
+        raise TokenRefreshError(f"token endpoint answered {response.status_code}")
+    data = response.json()
+    return TokenSet(
+        access_token=str(data["access_token"]),
+        refresh_token=data.get("refresh_token") or tokens.refresh_token,
+        id_token=data.get("id_token") or tokens.id_token,
+        expires_at=int(time.time()) + int(data.get("expires_in", 300)),
     )
 
 

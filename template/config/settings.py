@@ -27,6 +27,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "app.core.security.middleware.TokenRefreshMiddleware",
     "app.core.security.middleware.CsrfCookieMiddleware",
     "app.core.security.middleware.SecurityHeadersMiddleware",
 ]

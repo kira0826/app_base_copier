@@ -3,7 +3,7 @@ from collections.abc import Iterator
 import pytest
 import responses
 
-from app.core.security import authorities
+from app.core.security import authorities, oidc
 
 ISSUER = "http://localhost:9080/realms/jhipster"
 METADATA = {
@@ -30,8 +30,9 @@ def _test_urls(settings: pytest.FixtureRequest) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _clear_authorities_cache() -> None:
+def _clear_caches() -> None:
     authorities.clear_cache()
+    oidc.reset_clients()
 
 
 @pytest.fixture
@@ -39,4 +40,12 @@ def idp() -> Iterator[responses.RequestsMock]:
     """Simulated identity provider metadata (discovery document)."""
     with responses.RequestsMock(assert_all_requests_are_fired=False) as mock:
         mock.get(f"{ISSUER}/.well-known/openid-configuration", json=METADATA)
+        yield mock
+
+
+@pytest.fixture
+def idp_without_logout() -> Iterator[responses.RequestsMock]:
+    metadata = {k: v for k, v in METADATA.items() if k != "end_session_endpoint"}
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as mock:
+        mock.get(f"{ISSUER}/.well-known/openid-configuration", json=metadata)
         yield mock
