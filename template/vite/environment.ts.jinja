@@ -1,11 +1,10 @@
 export default {
-  // APP_VERSION is passed as an environment variable from the Gradle / Maven build tasks.
+  // APP_VERSION can be set in the environment of the build (for example by the CI pipeline).
   VERSION: process.env.APP_VERSION || 'DEV',
-  // APP_PATH is passed as an environment variable from the Gradle / Maven build tasks.
+  // APP_PATH is the Django context path (config.project.APP_PATH); the environment may override it.
   PATH: process.env.APP_PATH || '{{ app_path }}',
-  // The root URL for API calls, ending with a '/' - for example: `"https://www.jhipster.tech:8081/myservice/"`.
+  // The root URL for API calls, ending with a '/' - for example: `"https://api.example.org/myservice/"`.
   // If this URL is left empty (""), then it will be relative to the current context.
-  // If you use an API server, in `prod` mode, you will need to enable CORS
-  // (see the `jhipster.cors` common JHipster property in the `application-*.yml` configurations)
+  // A separate API server would need CORS enabled on the Django side.
   SERVER_API_URL: '',
 };

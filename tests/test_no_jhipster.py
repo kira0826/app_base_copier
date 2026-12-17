@@ -38,12 +38,11 @@ def _owned_by(task: int) -> pytest.MarkDecorator:
 PATTERNS: list[Any] = [
     pytest.param(r"react-jhipster", SPA_GLOBS, id="react-jhipster"),
     pytest.param(r"management/(info|env|configprops|loggers|threaddump|jhi)|swagger|v3/api-docs", SPA_GLOBS, id="admin-actuator"),
-    pytest.param(r"java hipster|\bjava\b(?!script)|spring", SPA_GLOBS, id="java-text", marks=_owned_by(4)),
+    pytest.param(r"java hipster|\bjava\b(?!script)|spring", SPA_GLOBS, id="java-text"),
     pytest.param(
         r"mvnw|gradle|maven|prettier-plugin-java|generator-jhipster|jhipster-needle|\bjhi?-[a-z]",
         SPA_GLOBS,
         id="build-leftovers",
-        marks=_owned_by(4),
     ),
     pytest.param(r"baseApp\.|I18N_PREFIX: Final = \"baseApp\"", (*SPA_GLOBS, *BACKEND_FILES), id="entity-prefix", marks=_owned_by(5)),
     pytest.param(r"jhipster\.tech/problem", (*SPA_GLOBS, *BACKEND_FILES), id="problem-types", marks=_owned_by(5)),
@@ -83,7 +82,6 @@ def test_generated_frontend_has_no(project: Path, regex: str, globs: tuple[str, 
     assert not hits, "\n".join(hits[:20])
 
 
-@_owned_by(4)
 def test_generated_frontend_has_no_account_i18n(project: Path) -> None:
     left = [
         f"frontend/i18n/{lang}/{name}.json"

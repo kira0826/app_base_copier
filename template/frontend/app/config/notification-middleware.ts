@@ -2,8 +2,8 @@ import { translate } from 'app/shared/i18n';
 import { toast } from 'react-toastify';
 import { isFulfilledAction, isRejectedAction } from 'app/shared/reducers/reducer.utils';
 import { isAxiosError } from 'axios';
-import { FieldErrorVM, isProblemWithMessage } from 'app/shared/jhipster/problem-details';
-import { getInterpolateFromHeaders, getMessageFromHeaders } from 'app/shared/jhipster/headers';
+import { FieldErrorVM, isProblemWithMessage } from 'app/shared/http/problem-details';
+import { getInterpolateFromHeaders, getMessageFromHeaders } from 'app/shared/http/headers';
 
 type ToastMessage = {
   message?: string;

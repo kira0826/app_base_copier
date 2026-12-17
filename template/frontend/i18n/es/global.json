@@ -4,10 +4,8 @@
     "browsehappy": "Está usando un navegador <strong>no actualizado</strong>. Por favor, <a href=\"http://browsehappy.com/?locale=es\">actualice su navegador</a> para mejorar su experiencia.",
     "menu": {
       "home": "Inicio",
-      "jhipster-needle-menu-add-element": "JHipster will add additional menu entries here (do not translate!)",
       "entities": {
-        "main": "Entidades",
-        "jhipster-needle-menu-add-entry": "JHipster will add additional entities here (do not translate!)"
+        "main": "Entidades"
       },
       "account": {
         "main": "Cuenta",
@@ -20,8 +18,7 @@
       },
       "admin": {
         "main": "Administración",
-        "health": "Salud",
-        "jhipster-needle-menu-add-admin-element": "JHipster will add additional menu entries here (do not translate!)"
+        "health": "Salud"
       },
       "language": "Idioma",
       "languages": {

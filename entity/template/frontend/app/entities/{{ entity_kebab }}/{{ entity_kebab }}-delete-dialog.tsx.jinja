@@ -46,7 +46,7 @@ export const {{ entity }}DeleteDialog = () => {
         <Button onClick={handleClose}>
           <Translate contentKey="entity.action.cancel">Cancel</Translate>
         </Button>
-        <Button id="jhi-confirm-delete-{{ entity_camel }}" data-cy="entityConfirmDeleteButton" color="error" variant="contained" onClick={confirmDelete}>
+        <Button id="confirm-delete-{{ entity_camel }}" data-cy="entityConfirmDeleteButton" color="error" variant="contained" onClick={confirmDelete}>
           <Translate contentKey="entity.action.delete">Delete</Translate>
         </Button>
       </DialogActions>

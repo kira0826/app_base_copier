@@ -2,8 +2,7 @@ import { INode } from 'app/shared/util/menu-utils';
 import { translate } from 'app/shared/i18n';
 
 export const getLoginUrl = () => {
-  // If you have configured multiple OIDC providers, then, you can update this URL to /login.
-  // It will show a Spring Security generated login page with links to configured OIDC providers.
+  // The SPA's sign-in route; it starts the OIDC login against the backend.
   return `/sign-in`;
 };
 

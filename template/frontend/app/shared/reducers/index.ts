@@ -6,14 +6,11 @@ import entitiesReducers from 'app/entities/reducers';
 import locale from './locale';
 import authentication from './authentication';
 
-/* jhipster-needle-add-reducer-import - JHipster will add reducer here */
-
 const rootReducer = {
   authentication,
   locale,
   administration,
   loadingBar,
-  /* jhipster-needle-add-reducer-combine - JHipster will add reducer here */
   menu,
   ...entitiesReducers,
 };

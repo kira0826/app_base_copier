@@ -19,7 +19,7 @@ import { createEntity, getEntity, reset, select{{ entity }}State, updateEntity }
 
 const styles = { heading: { mb: 2 }, card: { p: 2, mb: 2 } } as const;
 
-/** slotProps for a TextField: the same data-cy as the JHipster form, and a shrunk label for date inputs. */
+/** slotProps for a TextField: a data-cy per field for the E2E spec, and a shrunk label for date inputs. */
 const inputSlots = (name: string, shrink = false) => ({
   htmlInput: { 'data-cy': name },
   ...(shrink ? { inputLabel: { shrink: true } } : {}),

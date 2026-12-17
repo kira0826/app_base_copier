@@ -5,7 +5,6 @@ import eslint from '@eslint/js';
 import react from 'eslint-plugin-react';
 import playwright from 'eslint-plugin-playwright';
 import { defineConfig } from 'eslint/config';
-// jhipster-needle-eslint-add-import - JHipster will add additional import here
 
 export default defineConfig([
   {
@@ -129,6 +128,5 @@ export default defineConfig([
       'playwright/prefer-to-have-length': 'warn',
     },
   },
-  // jhipster-needle-eslint-add-config - JHipster will add additional config here
   prettier,
 ]);

@@ -9,7 +9,7 @@ import { test, expect } from '../config/test-fixture';
 import { getCredentials, login } from '../support/commands';
 import environment from '../../../vite/environment';
 
-// Generated CRUD walk through the UI, like JHipster's entity Cypress/Playwright spec.
+// Generated CRUD walk through the UI: create, read, edit and delete one record.
 test.describe('{{ entity }} e2e', () => {
   test.beforeEach(async ({ page }) => {
     const { username, password } = getCredentials();
