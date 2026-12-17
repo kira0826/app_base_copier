@@ -1,5 +1,5 @@
 import { Button, Modal, ModalBody, ModalFooter, ModalHeader, Table } from 'react-bootstrap';
-import { Translate } from 'react-jhipster';
+import { Translate } from 'app/shared/i18n';
 
 const formatDiskSpaceOutput = rawValue => {
   // Should display storage space in a human readable unit

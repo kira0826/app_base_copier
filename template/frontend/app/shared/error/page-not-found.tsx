@@ -1,7 +1,7 @@
 import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 import { Theme } from '@mui/material/styles';
-import { Translate } from 'react-jhipster';
+import { Translate } from 'app/shared/i18n';
 import { BrandIcon } from '../layout/header/header-components';
 
 const PageNotFound = () => {

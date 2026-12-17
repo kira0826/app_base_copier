@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { Storage } from 'react-jhipster';
+import { Storage } from 'app/shared/util/storage';
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 
 import { AppThunk } from 'app/config/store';

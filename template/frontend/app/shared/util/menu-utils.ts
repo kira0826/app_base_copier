@@ -1,5 +1,5 @@
 import { SvgIconProps } from '@mui/material/SvgIcon';
-import { translate } from 'react-jhipster';
+import { translate } from 'app/shared/i18n';
 
 export interface INode {
   id: number | string;

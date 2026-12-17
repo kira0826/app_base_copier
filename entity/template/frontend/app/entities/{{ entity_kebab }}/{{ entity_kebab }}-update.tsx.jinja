@@ -3,7 +3,7 @@
 {%- set has_bool = field_specs | selectattr('type', 'eq', 'Boolean') | list -%}
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { Translate, translate } from 'react-jhipster';
+import { Translate, translate } from 'app/shared/i18n';
 import { {% if has_bool %}Controller, {% endif %}Path, RegisterOptions, useForm } from 'react-hook-form';
 {%- if has_instant %}
 import dayjs from 'dayjs';

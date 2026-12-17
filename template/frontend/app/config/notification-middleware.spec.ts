@@ -1,7 +1,7 @@
 import { applyMiddleware, createStore } from 'redux';
 import * as toastify from 'react-toastify'; // synthetic default import doesn't work here due to mocking.
 import sinon from 'sinon';
-import { TranslatorContext } from 'react-jhipster';
+import { registerTranslations } from 'app/shared/i18n';
 
 import notificationMiddleware from './notification-middleware';
 
@@ -152,7 +152,7 @@ describe('Notification Middleware', () => {
   const makeStore = () => applyMiddleware(notificationMiddleware)(createStore)(() => null);
 
   beforeAll(() => {
-    TranslatorContext.registerTranslations('es', {});
+    registerTranslations('es', {});
   });
 
   beforeEach(() => {

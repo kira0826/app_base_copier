@@ -2,7 +2,7 @@
 {%- set dates = field_specs | selectattr('type', 'in', ['LocalDate', 'Instant']) | list -%}
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router';
-import { Translate } from 'react-jhipster';
+import { Translate } from 'app/shared/i18n';
 {%- if dates %}
 import dayjs from 'dayjs';
 {%- endif %}

@@ -3,7 +3,7 @@ import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { INode } from 'app/shared/util/menu-utils';
 import { TranslateIcon } from 'app/shared/util/icons-loader';
 import { setLocale } from 'app/shared/reducers/locale';
-import { Storage } from 'react-jhipster';
+import { Storage } from 'app/shared/util/storage';
 
 type ILocaleItem = INode & { langKey: string };
 

@@ -1,5 +1,14 @@
 import pick from 'lodash/pick';
-import { IPaginationBaseState, ISortBaseState } from 'react-jhipster';
+
+export interface ISortBaseState {
+  sort: string;
+  order: string;
+}
+
+export interface IPaginationBaseState extends ISortBaseState {
+  itemsPerPage: number;
+  activePage: number;
+}
 
 /**
  * Removes fields with an 'id' field that equals ''.

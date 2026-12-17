@@ -8,7 +8,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import { FOOTER_SECTIONS, footerData, icesiInfo, iconsList } from 'app/shared/util/footer-utils';
 import { DesktopView, MobileView } from 'app/shared/layout/footer/footer-components';
-import { translate } from 'react-jhipster';
+import { translate } from 'app/shared/i18n';
 
 export default function Footer() {
   const theme = useTheme();

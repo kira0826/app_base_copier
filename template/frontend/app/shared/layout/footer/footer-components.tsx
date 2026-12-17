@@ -8,7 +8,7 @@ import AccordionDetails from '@mui/material/AccordionDetails';
 import Grid from '@mui/material/Grid';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { FooterItem } from 'app/shared/util/footer-utils';
-import { translate } from 'react-jhipster';
+import { translate } from 'app/shared/i18n';
 
 export const DesktopView = ({ section }: { section: FooterItem }) => (
   <Grid size={12}>

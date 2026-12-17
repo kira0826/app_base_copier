@@ -1,9 +1,9 @@
-import { Storage, TranslatorContext } from 'react-jhipster';
+import { setDefaultLocale } from 'app/shared/i18n';
+import { Storage } from 'app/shared/util/storage';
 
 import { setLocale } from 'app/shared/reducers/locale';
 
-TranslatorContext.setDefaultLocale('es');
-TranslatorContext.setRenderInnerTextForMissingKeys(false);
+setDefaultLocale('es');
 
 export const languages: any = {
   es: { name: 'Español' },

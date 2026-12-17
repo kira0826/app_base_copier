@@ -10,7 +10,7 @@ import ListItemText, { listItemTextClasses } from '@mui/material/ListItemText';
 import { ExpandMoreIcon } from 'app/shared/util/icons-loader';
 import { useTheme, Theme } from '@mui/material/styles';
 import { Link } from 'react-router';
-import { translate } from 'react-jhipster';
+import { translate } from 'app/shared/i18n';
 import { useAppDispatch } from 'app/config/store';
 import { setOpen } from 'app/shared/layout/menus/menu.reducer';
 import { hoverStyles } from 'app/shared/util/hover-utils';

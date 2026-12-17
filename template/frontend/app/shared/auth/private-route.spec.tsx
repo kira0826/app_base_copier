@@ -1,7 +1,7 @@
 import { JSX } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { render } from '@testing-library/react';
-import { TranslatorContext } from 'react-jhipster';
+import { registerTranslations } from 'app/shared/i18n';
 import configureStore from 'redux-mock-store';
 import { Provider } from 'react-redux';
 
@@ -12,7 +12,7 @@ const TestComp = () => <div>Test</div>;
 
 describe('private-route component', () => {
   beforeAll(() => {
-    TranslatorContext.registerTranslations('es', {
+    registerTranslations('es', {
       'error.http.403': 'You are not authorized to access this page.',
     });
   });

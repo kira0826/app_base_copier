@@ -1,6 +1,6 @@
 import './header.scss';
 
-import { Translate } from 'react-jhipster';
+import { Translate } from 'app/shared/i18n';
 import { LoadingBar } from 'react-redux-loading-bar';
 
 import { Brand } from 'app/shared/layout/header/header-components';

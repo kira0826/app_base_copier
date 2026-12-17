@@ -1,6 +1,6 @@
 import axios from 'axios';
 import sinon from 'sinon';
-import { TranslatorContext } from 'react-jhipster';
+import { getCurrentLocale, hasTranslations, setCurrentLocale, setDefaultLocale } from 'app/shared/i18n';
 
 import locale, { addTranslationSourcePrefix, loaded, setLocale, updateLocale } from 'app/shared/reducers/locale';
 
@@ -21,12 +21,12 @@ describe('Locale reducer tests', () => {
     expect(localeState).toMatchObject({
       currentLocale: defaultLocale,
     });
-    expect(TranslatorContext.context.locale).toEqual(defaultLocale);
+    expect(getCurrentLocale()).toEqual(defaultLocale);
   });
 
   it('should correctly detect update in current locale state', () => {
-    TranslatorContext.setLocale(defaultLocale);
-    expect(TranslatorContext.context.locale).toEqual(defaultLocale);
+    setCurrentLocale(defaultLocale);
+    expect(getCurrentLocale()).toEqual(defaultLocale);
     const localeState = locale(
       {
         currentLocale: defaultLocale,
@@ -40,7 +40,7 @@ describe('Locale reducer tests', () => {
     expect(localeState).toMatchObject({
       currentLocale: 'es',
     });
-    expect(TranslatorContext.context.locale).toEqual('es');
+    expect(getCurrentLocale()).toEqual('es');
   });
 
   describe('setLocale reducer', () => {
@@ -50,8 +50,8 @@ describe('Locale reducer tests', () => {
       });
 
       it('dispatches updateLocale action for default locale', async () => {
-        TranslatorContext.setDefaultLocale(defaultLocale);
-        expect(Object.keys(TranslatorContext.context.translations)).not.toContainEqual(defaultLocale);
+        setDefaultLocale(defaultLocale);
+        expect(hasTranslations(defaultLocale)).toBe(false);
 
         const getState = vi.fn(() => ({ locale: { sourcePrefixes: '', loadedLocales: [defaultLocale], loadedKeys: [] } }));
 
@@ -69,8 +69,8 @@ describe('Locale reducer tests', () => {
       });
 
       it('dispatches loaded and updateLocale action for default locale', async () => {
-        TranslatorContext.setDefaultLocale(defaultLocale);
-        expect(Object.keys(TranslatorContext.context.translations)).not.toContainEqual(defaultLocale);
+        setDefaultLocale(defaultLocale);
+        expect(hasTranslations(defaultLocale)).toBe(false);
 
         const getState = vi.fn(() => ({ locale: { sourcePrefixes: [], loadedLocales: [], loadedKeys: [] } }));
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Badge, Button, Col, Row, Table } from 'react-bootstrap';
-import { Translate } from 'react-jhipster';
+import { Translate } from 'app/shared/i18n';
 
 import { faEye, faSync } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';

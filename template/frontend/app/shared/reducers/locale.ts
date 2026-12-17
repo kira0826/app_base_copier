@@ -2,12 +2,12 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 
-import { TranslatorContext } from 'react-jhipster';
+import { getVersion, hasTranslations, registerTranslations, setCurrentLocale } from 'app/shared/i18n';
 
 const initialState = {
   currentLocale: '',
   sourcePrefixes: [] as string[],
-  lastChange: TranslatorContext.context.lastChange,
+  lastChange: getVersion(),
   loadedKeys: [] as string[],
   loadedLocales: [] as string[],
 };
@@ -15,9 +15,9 @@ const initialState = {
 export type LocaleState = Readonly<typeof initialState>;
 
 const loadLocaleAndRegisterLocaleFile = async (locale: string, prefix: string) => {
-  if (prefix || !Object.keys(TranslatorContext.context.translations).includes(locale)) {
+  if (prefix || !hasTranslations(locale)) {
     const response = await axios.get(`${prefix}i18n/${locale}.json?_=${I18N_HASH}`, { baseURL: '' });
-    TranslatorContext.registerTranslations(locale, response.data);
+    registerTranslations(locale, response.data);
   }
 };
 
@@ -63,7 +63,7 @@ export const LocaleSlice = createSlice({
       const currentLocale = action.payload;
       if (state.currentLocale !== currentLocale) {
         dayjs.locale(currentLocale);
-        TranslatorContext.setLocale(currentLocale);
+        setCurrentLocale(currentLocale);
       }
       state.currentLocale = currentLocale;
     },
@@ -78,7 +78,7 @@ export const LocaleSlice = createSlice({
       if (keys) {
         state.loadedKeys = state.loadedKeys.concat(keys);
       }
-      state.lastChange = TranslatorContext.context.lastChange;
+      state.lastChange = getVersion();
     },
   },
 });

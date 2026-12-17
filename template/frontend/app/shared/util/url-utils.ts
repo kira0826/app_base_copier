@@ -1,5 +1,5 @@
 import { INode } from 'app/shared/util/menu-utils';
-import { translate } from 'react-jhipster';
+import { translate } from 'app/shared/i18n';
 
 export const getLoginUrl = () => {
   // If you have configured multiple OIDC providers, then, you can update this URL to /login.
