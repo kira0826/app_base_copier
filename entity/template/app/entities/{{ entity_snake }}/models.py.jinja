@@ -3,7 +3,7 @@
 {%- if field_specs | selectattr('max', 'ne', none) | list %}{% set _ = used.append('MaxValueValidator') %}{% endif -%}
 {%- if field_specs | selectattr('minlength', 'ne', none) | list %}{% set _ = used.append('MinLengthValidator') %}{% endif -%}
 {%- if field_specs | selectattr('min', 'ne', none) | list %}{% set _ = used.append('MinValueValidator') %}{% endif -%}
-"""{{ entity }}{% if documentation %}: {{ documentation }}{% endif %} (generated from .copier-answers.entity-{{ entity_kebab }}.yml)."""
+"""{{ entity }}{% if entity_doc %}: {{ entity_doc }}{% endif %} (generated from .copier-answers.entity-{{ entity_kebab }}.yml)."""
 
 {% if used -%}
 from django.core.validators import {{ used | join(', ') }}

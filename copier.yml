@@ -24,6 +24,10 @@ _exclude:
   # An entity in a backend-profile project gets no UI (the project answers say which profile it has).
   - "{{ 'frontend' if entity and project_profile == 'backend' else '~none~' }}"
   - "{{ 'tests/e2e' if entity and project_profile == 'backend' else '~none~' }}"
+_skip_if_exists:
+  # An entity's first migration is generated once; later field changes go through `makemigrations`
+  # (rewriting an applied 0001 would leave the database without the new columns).
+  - "app/entities/*/migrations/0001_initial.py"
 _external_data:
   project: .copier-answers.yml
 _answers_file: "{{ ('.copier-answers.entity-' ~ entity_kebab ~ '.yml') if entity else '.copier-answers.yml' }}"
@@ -34,7 +38,13 @@ entity:
   help: Entidad a generar (PascalCase). Vacío = proyecto
   default: ""
   when: "{{ entity != '' }}"
-  validator: "{% if entity and not (entity | regex_search('^[A-Z][A-Za-z0-9]*$')) %}La entidad va en PascalCase{% endif %}"
+  # Reserved: Django/core app labels, and URL prefixes the backend or the SPA already own.
+  validator: >-
+    {%- if entity and not (entity | regex_search('^[A-Z][A-Za-z0-9]*$')) -%}La entidad va en PascalCase
+    {%- elif entity and (entity | lower) in ['api', 'management', 'login', 'logout', 'oauth2', 'v3', 'account', 'admin',
+      'core', 'security', 'banner', 'errors', 'spa', 'entities', 'contenttypes', 'sessions', 'restframework'] -%}
+    El nombre {{ entity }} está reservado por la plantilla
+    {%- endif -%}
 
 # ---------------------------------------------------------------- project questions
 project_name:
@@ -67,12 +77,14 @@ profile:
     Solo backend: backend
   default: fullstack
   when: "{{ not entity }}"
+  validator: "{% if not entity and profile == 'backend' %}El perfil solo backend llega en una versión posterior{% endif %}"
 
 usa_banner:
   type: bool
   help: ¿El proyecto lee Banner (SPRIDEN, SPBPERS, ZSRFOTOS, GORIROL)?
   default: true
   when: "{{ not entity }}"
+  validator: "{% if not entity and not usa_banner %}usa_banner = no llega en una versión posterior{% endif %}"
 
 server_port:
   type: int
@@ -88,6 +100,18 @@ app_name:
     {{ parts[0] }}{% for p in parts[1:] %}{{ p | capitalize }}{% endfor %}App
 
 # ---------------------------------------------------------------- entity questions
+reserved_field_names:
+  type: yaml
+  when: false
+  # Python keywords, JS/TS reserved words, and names a Django model or DRF serializer already uses.
+  default:
+    [and, as, assert, async, await, break, case, catch, class, const, continue, debugger, def, default, del, delete,
+     do, elif, else, enum, except, export, extends, "false", finally, for, from, function, global, if, implements,
+     import, in, instanceof, interface, is, lambda, let, new, nonlocal, not, "null", or, package, pass, private,
+     protected, public, raise, return, static, super, switch, this, throw, "true", try, typeof, var, void, while,
+     with, yield, id, pk, objects, data, errors, instance, validated_data, initial_data, context, partial, save,
+     validate, clean, check, meta]
+
 # One question per key of jdl-to-copier's references/entity-yaml.schema.json (schema_version 1).
 # Subtemplate v1 scope: String, Integer, Long, BigDecimal, Boolean, LocalDate, Instant;
 # validations required, minlength, maxlength, min, max; pagination "pagination" or "no".
@@ -154,7 +178,18 @@ fields:
     {%- for v in (f.validations or {}) -%}
     {%- if v not in ['required', 'minlength', 'maxlength', 'min', 'max'] -%}Validación {{ v }} de {{ f.name }} no soportada en esta versión. {% endif -%}
     {%- endfor -%}
-    {%- if f.name in ['id', 'pk'] -%}El campo {{ f.name }} está reservado. {% endif -%}
+    {%- set name = f.name | string -%}
+    {%- set snake = name | regex_replace('([A-Z])', '_\\1') | lower -%}
+    {%- set column = (f.column or (snake | upper)) | string -%}
+    {%- if not (name | regex_search('^[a-z][A-Za-z0-9]*$')) -%}El campo {{ name | tojson }} debe ir en camelCase. {% endif -%}
+    {%- if not (column | regex_search('^[A-Z][A-Z0-9_$#]*$')) -%}La columna {{ column | tojson }} de {{ name }} no es válida. {% endif -%}
+    {%- if name in reserved_field_names or snake in reserved_field_names -%}El campo {{ name }} está reservado. {% endif -%}
+    {%- if column == 'ID' -%}La columna ID está reservada. {% endif -%}
+    {%- for g in fields[:loop.index0] -%}
+    {%- set g_snake = (g.name | string) | regex_replace('([A-Z])', '_\\1') | lower -%}
+    {%- if g_snake == snake -%}El campo {{ name }} está repetido. {% endif -%}
+    {%- if (g.column or (g_snake | upper)) == column -%}La columna {{ column }} está repetida. {% endif -%}
+    {%- endfor -%}
     {%- endfor -%}
     {%- endif -%}
 
@@ -198,6 +233,13 @@ entity_upper:
   when: false
   default: "{{ entity_snake | upper }}"
 
+entity_doc:
+  type: str
+  when: false
+  # One line, safe inside a Python docstring and a comment.
+  default: >-
+    {{ (documentation or '') | replace('\r', ' ') | replace('\n', ' ') | replace('\\', '/') | replace('"', "'") }}
+
 field_specs:
   type: json
   when: false
@@ -207,7 +249,7 @@ field_specs:
     {%- set snake = f.name | regex_replace('([A-Z])', '_\\1') | lower -%}
     {"name": {{ f.name | tojson }}, "snake": {{ snake | tojson }},
      "column": {{ (f.column or (snake | upper)) | tojson }}, "type": {{ f.type | tojson }},
-     "doc": {{ (f.documentation or '') | tojson }}, "required": {{ (v.required or false) | tojson }},
+     "doc": {{ (f.documentation or '') | string | replace('\r', ' ') | replace('\n', ' ') | tojson }}, "required": {{ (v.required or false) | tojson }},
      "minlength": {{ v.minlength | default(none) | tojson }}, "maxlength": {{ v.maxlength | default(none) | tojson }},
      "min": {{ v.min | default(none) | tojson }}, "max": {{ v.max | default(none) | tojson }}}
     {{- "," if not loop.last }}

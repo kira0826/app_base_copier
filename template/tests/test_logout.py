@@ -52,3 +52,15 @@ def test_logout_without_end_session_endpoint(client: Client, idp_without_logout:
 @pytest.mark.django_db
 def test_logout_requires_session(client: Client) -> None:
     assert client.post(f"{APP_PATH}/api/logout").status_code == 401
+
+
+@pytest.mark.django_db
+def test_logout_when_idp_is_unreachable_still_ends_the_session(client: Client) -> None:
+    from tests.conftest import ISSUER
+
+    login_session(client, "admin")
+    with responses.RequestsMock() as mock:
+        mock.get(f"{ISSUER}/.well-known/openid-configuration", status=503)
+        assert _logout(client, None) == ""
+    assert "principal" not in client.session
+    assert client.get(f"{APP_PATH}/api/account").status_code == 401

@@ -11,7 +11,7 @@ load_dotenv(BASE_DIR / ".env")
 DJANGO_ENV = django_env()
 DEBUG = DJANGO_ENV == "dev"
 SECRET_KEY = require("DJANGO_SECRET_KEY", "dev-only-insecure-key")
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
+ALLOWED_HOSTS = require("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",

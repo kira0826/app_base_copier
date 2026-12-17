@@ -61,6 +61,7 @@ commands to generate, update and migrate an entity, and for the architecture rul
 
 ## 4. Configuration
 
-Settings come from the environment (`.env` in development). Outside `DJANGO_ENV=dev` every secret is
-mandatory and the app refuses to start without it: `DJANGO_SECRET_KEY`, `TOKEN_ENCRYPTION_KEY`,
-`DB_*`, `OIDC_*`, `JWT_AUDIENCES`, `SITE_URL` and `ALLOWED_ORIGINS`. `.env.example` lists them all.
+Settings come from the environment (`.env` in development). `DJANGO_ENV` defaults to `prod`; only
+`DJANGO_ENV=dev` (set in `.env.example`) enables debug and the development defaults. Outside dev every
+setting is mandatory and the app refuses to start without it: `DJANGO_SECRET_KEY`, `TOKEN_ENCRYPTION_KEY`,
+`ALLOWED_HOSTS`, `DB_*`, `OIDC_*`, `JWT_AUDIENCES`, `SITE_URL` and `ALLOWED_ORIGINS`. `.env.example` lists them all.

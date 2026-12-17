@@ -71,8 +71,12 @@ def test_every_api_route_is_closed_by_default(client: Client) -> None:
         relative = route.removeprefix(APP_PATH_PREFIX)
         if relative in PUBLIC_API:
             continue
-        status = client.get("/" + _sample(route)).status_code
-        assert status in (401, 405), f"{route} answered {status} without a session"
+        url = "/" + _sample(route)
+        # A closed DRF view answers 401 to every method (permissions run before method dispatch),
+        # so 405 would reveal a view that is open for some other method.
+        for method in ("get", "post", "put", "patch", "delete"):
+            status = getattr(client, method)(url).status_code
+            assert status == 401, f"{method.upper()} {route} answered {status} without a session"
 
 
 def test_utils_session_uses_db_authorities(rf: RequestFactory) -> None:

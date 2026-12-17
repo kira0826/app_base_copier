@@ -79,3 +79,14 @@ def test_alert_headers() -> None:
         "X-baseApp-alert": "baseApp.estudiante.created",
         "X-baseApp-params": "5",
     }
+
+
+def test_alert_key_uses_the_spa_i18n_prefix(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The header name follows APP_NAME, but the message key must exist in the SPA translations."""
+    from app.core.errors import alerts
+
+    monkeypatch.setattr(alerts, "APP_NAME", "miPortalApp")
+    assert alerts.alert_headers("updated", "estudiante", "5") == {
+        "X-miPortalApp-alert": "baseApp.estudiante.updated",
+        "X-miPortalApp-params": "5",
+    }

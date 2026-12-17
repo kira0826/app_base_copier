@@ -16,6 +16,7 @@ Generated from the `app_base_copier` template, a port of `app_base_jh`. Read `RE
 ## Running and testing
 
 - Containers: `docker compose --project-directory . -f docker/oracle.yml up --wait` and the same with `docker/keycloak.yml`{% if profile == 'fullstack' %} (or `./pnpmw run docker:oracle:up` / `docker:keycloak:up`){% endif %}. Ports come from `.env`.
+- Environment: `DJANGO_ENV` defaults to `prod` (strict, every secret required); `.env` sets `DJANGO_ENV=dev` locally and pytest uses `tests/settings.py`.
 - Database: `uv run python manage.py migrate`. Tests use the Oracle test user `test_app` (created by pytest-django).
 - Run: `uv run uvicorn config.asgi:application --port {{ server_port }}` → `http://localhost:{{ server_port }}{{ app_path }}`.
 - Backend checks: `uv run pytest`, `uv run ruff check .`, `uv run mypy app config`, `uv run lint-imports`.
@@ -32,7 +33,9 @@ Generated from the `app_base_copier` template, a port of `app_base_jh`. Read `RE
   `uvx copier@9.19.1 copy --trust --defaults --data-file <entity>.yml <template> .`
   where `<template>` is the `_src_path` of `.copier-answers.yml`. The entity keeps its own `.copier-answers.entity-<name>.yml`.
 - Update one entity (or the project) to a new template version: `uvx copier@9.19.1 update --trust --defaults --answers-file .copier-answers.entity-<name>.yml` (`.copier-answers.yml` for the project). Commit first: update needs a clean tree.
-- Changing an entity's fields after its first migration: edit its answers file, run the update, then `uv run python manage.py makemigrations <name>`; the generated `0001_initial.py` is only the first migration.
+- Changing an entity's fields: write the new entity YAML (by hand or again with `jdl-to-copier`; never edit the `.copier-answers.*` files) and run
+  `uvx copier@9.19.1 update --trust --defaults --answers-file .copier-answers.entity-<name>.yml --data-file <entity>.yml`,
+  then `uv run python manage.py makemigrations <name>`. `0001_initial.py` is generated once and never rewritten, so the database gets the change through the new migration.
 
 ## Known inherited behavior (kept on purpose)
 

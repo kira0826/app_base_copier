@@ -6,6 +6,8 @@ PROJECT_NAME: Final = "{{ project_name }}"
 PROJECT_SLUG: Final = "{{ project_slug }}"
 APP_PATH: Final = "{{ app_path }}"
 APP_NAME: Final = "{{ app_name }}"
+# Translation namespace of the SPA (frontend/i18n). Fixed until the SPA keys are generated per project.
+I18N_PREFIX: Final = "baseApp"
 SERVER_PORT: Final = {{ server_port }}
 PROFILE: Final[Literal["fullstack", "backend"]] = "{{ profile }}"
 USA_BANNER: Final = {{ usa_banner }}

@@ -116,9 +116,10 @@ def test_regenerating_one_entity_keeps_others(template_repo: Path, project: Path
 
 def test_backend_only_project_gets_no_entity_ui(template_repo: Path, tmp_path: Path) -> None:
     dest = tmp_path / "api"
-    copier.run_copy(str(template_repo), dest, data={"project_name": "Api", "app_path": "/api_path", "profile": "backend"},
+    # The backend profile itself arrives in plan 2; the entity already honours the profile it is given.
+    copier.run_copy(str(template_repo), dest, data={"project_name": "Api", "app_path": "/api_path"},
                     defaults=True, unsafe=True, quiet=True)
-    _entity(template_repo, dest, _example())
+    _entity(template_repo, dest, {**_example(), "project_profile": "backend"})
     assert (dest / "app/entities/estudiante/views.py").is_file()
     assert (dest / "tests/entities/test_estudiante_api.py").is_file()
     # The project-level backend profile (no frontend/ at all) is plan 2; the entity already skips its UI.
@@ -132,3 +133,55 @@ def test_format_script_is_a_noop_without_tools(template_repo: Path, project: Pat
     result = subprocess.run(["sh", "scripts/format_entity.sh", "estudiante", "estudiante", "estudiante"],
                             cwd=project, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def _field(**overrides: Any) -> dict[str, Any]:
+    return {**PROGRAMA, "fields": [{**PROGRAMA["fields"][0], **overrides}]}
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(_field(name="class"), id="python-keyword"),
+        pytest.param(_field(name="delete"), id="ts-reserved"),
+        pytest.param(_field(name="Nombre"), id="not-camel-case"),
+        pytest.param(_field(name='x"y'), id="quote-in-name"),
+        pytest.param(_field(column='NOMBRE"); DROP'), id="bad-column"),
+        pytest.param({**PROGRAMA, "fields": [PROGRAMA["fields"][0], {"name": "nombre", "type": "Integer"}]}, id="dup-name"),
+        pytest.param({**PROGRAMA, "fields": [PROGRAMA["fields"][0], {"name": "otro", "type": "Integer", "column": "NOMBRE"}]},
+                     id="dup-column"),
+        pytest.param({**PROGRAMA, "entity": "Security"}, id="core-app-label"),
+        pytest.param({**PROGRAMA, "entity": "Api"}, id="spa-excluded-prefix"),
+    ],
+)
+def test_invalid_entity_input_rejected(template_repo: Path, project: Path, data: dict[str, Any]) -> None:
+    with pytest.raises((CopierError, ValueError)):
+        _entity(template_repo, project, data)
+    assert not list((project / "app" / "entities").glob("*/models.py"))
+
+
+def test_multiline_documentation_renders_valid_python(template_repo: Path, project: Path) -> None:
+    _entity(template_repo, project, {**_field(documentation="Nombre oficial\ndel programa"),
+                                     "documentation": "Programa\nacademico"})
+    for path in (project / "app/entities/programa").rglob("*.py"):
+        compile(path.read_text(encoding="utf-8"), str(path), "exec")
+
+
+@pytest.mark.parametrize("data", [{"profile": "backend"}, {"usa_banner": False}])
+def test_out_of_scope_project_options_rejected(template_repo: Path, tmp_path: Path, data: dict[str, Any]) -> None:
+    with pytest.raises((CopierError, ValueError)):
+        copier.run_copy(str(template_repo), tmp_path / "p", data={"project_name": "Base", "app_path": "/app_path", **data},
+                        defaults=True, unsafe=True, quiet=True)
+
+
+def test_field_change_keeps_the_applied_first_migration(template_repo: Path, project: Path) -> None:
+    """0001_initial.py is created once; later field changes need `makemigrations`, never a rewritten 0001."""
+    _entity(template_repo, project, PROGRAMA)
+    _commit_all(project, "programa")
+    migration = project / "app/entities/programa/migrations/0001_initial.py"
+    before = migration.read_text(encoding="utf-8")
+    fields = [*PROGRAMA["fields"], {"name": "codigo", "type": "String", "validations": {"maxlength": 10}}]
+    copier.run_update(project, answers_file=".copier-answers.entity-programa.yml", data={"fields": fields},
+                      defaults=True, unsafe=True, quiet=True, overwrite=True)
+    assert "codigo = models.CharField" in (project / "app/entities/programa/models.py").read_text(encoding="utf-8")
+    assert migration.read_text(encoding="utf-8") == before
