@@ -37,7 +37,7 @@ export const {{ entity }}Detail = () => {
   return (
     <Box>
       <Typography variant="h5" component="h2" data-cy="{{ entity_camel }}DetailsHeading" sx={styles.heading}>
-        <Translate contentKey="baseApp.{{ entity_camel }}.detail.title">{{ entity }}</Translate>
+        <Translate contentKey="entities.{{ entity_camel }}.detail.title">{{ entity }}</Translate>
       </Typography>
       <Paper variant="outlined" sx={styles.card}>
         <Box component="dl" sx={styles.grid}>
@@ -49,7 +49,7 @@ export const {{ entity }}Detail = () => {
           </Box>
 {%- for f in field_specs %}
           <Box component="dt" sx={styles.term} id="{{ f.name }}">
-            <Translate contentKey="baseApp.{{ entity_camel }}.{{ f.name }}">{{ f.name }}</Translate>
+            <Translate contentKey="entities.{{ entity_camel }}.{{ f.name }}">{{ f.name }}</Translate>
           </Box>
           <Box component="dd" sx={styles.value}>
             {{ display(f, entity_camel ~ 'Entity') }}

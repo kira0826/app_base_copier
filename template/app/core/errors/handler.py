@@ -14,9 +14,9 @@ from app.core.errors.exceptions import BadRequestAlertError, BusinessError
 
 logger = logging.getLogger("app.core.errors")
 
-PROBLEM_BASE_URL = "https://www.jhipster.tech/problem"
-DEFAULT_TYPE = f"{PROBLEM_BASE_URL}/problem-with-message"
-CONSTRAINT_VIOLATION_TYPE = f"{PROBLEM_BASE_URL}/constraint-violation"
+PROBLEM_BASE_URL = "urn:problem-type"
+DEFAULT_TYPE = f"{PROBLEM_BASE_URL}:problem-with-message"
+CONSTRAINT_VIOLATION_TYPE = f"{PROBLEM_BASE_URL}:constraint-violation"
 ERR_VALIDATION = "error.validation"
 CONTENT_TYPE = "application/problem+json"
 

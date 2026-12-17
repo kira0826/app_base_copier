@@ -37,8 +37,8 @@ export const {{ entity }}DeleteDialog = () => {
       <DialogTitle id="{{ entity_kebab }}-delete-heading" data-cy="{{ entity_camel }}DeleteDialogHeading">
         <Translate contentKey="entity.delete.title">Confirm delete operation</Translate>
       </DialogTitle>
-      <DialogContent id="baseApp.{{ entity_camel }}.delete.question">
-        <Translate contentKey="baseApp.{{ entity_camel }}.delete.question" interpolate={{ '{{' }} id: entity.id {{ '}}' }}>
+      <DialogContent id="entities.{{ entity_camel }}.delete.question">
+        <Translate contentKey="entities.{{ entity_camel }}.delete.question" interpolate={{ '{{' }} id: entity.id {{ '}}' }}>
           Are you sure you want to delete this {{ entity }}?
         </Translate>
       </DialogContent>

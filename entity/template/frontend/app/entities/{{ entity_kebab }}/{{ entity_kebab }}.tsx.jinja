@@ -73,11 +73,11 @@ export const {{ entity }} = () => {
     <Box>
       <Stack direction="row" sx={styles.toolbar}>
         <Typography variant="h5" component="h2" id="{{ entity_kebab }}-heading" data-cy="{{ entity }}Heading">
-          <Translate contentKey="baseApp.{{ entity_camel }}.home.title">{{ entity }}</Translate>
+          <Translate contentKey="entities.{{ entity_camel }}.home.title">{{ entity }}</Translate>
         </Typography>
         <Stack direction="row" spacing={1}>
           <Button variant="outlined" onClick={load} disabled={loading}>
-            <Translate contentKey="baseApp.{{ entity_camel }}.home.refreshListLabel">Refresh list</Translate>
+            <Translate contentKey="entities.{{ entity_camel }}.home.refreshListLabel">Refresh list</Translate>
           </Button>
           <Button
             component={Link}
@@ -86,7 +86,7 @@ export const {{ entity }} = () => {
             id="create-entity"
             data-cy="entityCreateButton"
           >
-            <Translate contentKey="baseApp.{{ entity_camel }}.home.createLabel">Create a new {{ entity }}</Translate>
+            <Translate contentKey="entities.{{ entity_camel }}.home.createLabel">Create a new {{ entity }}</Translate>
           </Button>
         </Stack>
       </Stack>
@@ -98,7 +98,7 @@ export const {{ entity }} = () => {
                 {COLUMNS.map(column => (
                   <TableCell key={column}>
                     <TableSortLabel active={sort === column} direction={sort === column ? (order as 'asc' | 'desc') : 'asc'} onClick={sortBy(column)}>
-                      <Translate contentKey={`baseApp.{{ entity_camel }}.${column}`}>{column}</Translate>
+                      <Translate contentKey={`entities.{{ entity_camel }}.${column}`}>{column}</Translate>
                     </TableSortLabel>
                   </TableCell>
                 ))}
@@ -151,7 +151,7 @@ export const {{ entity }} = () => {
       ) : (
         !loading && (
           <Typography color="warning.main">
-            <Translate contentKey="baseApp.{{ entity_camel }}.home.notFound">No {{ entity }} found</Translate>
+            <Translate contentKey="entities.{{ entity_camel }}.home.notFound">No {{ entity }} found</Translate>
           </Typography>
         )
       )}

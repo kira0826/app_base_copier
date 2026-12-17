@@ -7,7 +7,7 @@ from app.core.errors.alerts import alert_headers
 from config.project import APP_NAME, APP_PATH, I18N_PREFIX
 from tests.support import login_session
 
-PROBLEM = "https://www.jhipster.tech/problem"
+PROBLEM = "urn:problem-type"
 
 
 @pytest.fixture
@@ -23,7 +23,7 @@ def test_validation_error_shape(user_client: Client) -> None:
     assert response["Content-Type"] == "application/problem+json"
     body = response.json()
     assert body["message"] == "error.validation"
-    assert body["type"] == f"{PROBLEM}/constraint-violation"
+    assert body["type"] == f"{PROBLEM}:constraint-violation"
     assert body["title"] == "Method argument not valid"
     assert body["status"] == 400
     assert body["path"] == f"{APP_PATH}/api/test/sample"
@@ -36,7 +36,7 @@ def test_not_found_shape(user_client: Client) -> None:
     assert response.status_code == 404
     body = response.json()
     assert body["message"] == "error.http.404"
-    assert body["type"] == f"{PROBLEM}/problem-with-message"
+    assert body["type"] == f"{PROBLEM}:problem-with-message"
     assert body["title"] == "Not Found"
     assert body["path"] == f"{APP_PATH}/api/test/not-found"
     assert "fieldErrors" not in body
@@ -87,6 +87,10 @@ def test_alert_key_uses_the_spa_i18n_prefix(monkeypatch: pytest.MonkeyPatch) -> 
 
     monkeypatch.setattr(alerts, "APP_NAME", "miPortalApp")
     assert alerts.alert_headers("updated", "estudiante", "5") == {
-        "X-miPortalApp-alert": "baseApp.estudiante.updated",
+        "X-miPortalApp-alert": "entities.estudiante.updated",
         "X-miPortalApp-params": "5",
     }
+
+
+def test_entity_messages_live_under_the_entities_prefix() -> None:
+    assert I18N_PREFIX == "entities"

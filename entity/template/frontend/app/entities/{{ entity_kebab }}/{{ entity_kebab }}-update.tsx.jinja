@@ -103,8 +103,8 @@ export const {{ entity }}Update = () => {
 
   return (
     <Box>
-      <Typography variant="h5" component="h2" id="baseApp.{{ entity_camel }}.home.createOrEditLabel" data-cy="{{ entity }}CreateUpdateHeading" sx={styles.heading}>
-        <Translate contentKey="baseApp.{{ entity_camel }}.home.createOrEditLabel">Create or edit a {{ entity }}</Translate>
+      <Typography variant="h5" component="h2" id="entities.{{ entity_camel }}.home.createOrEditLabel" data-cy="{{ entity }}CreateUpdateHeading" sx={styles.heading}>
+        <Translate contentKey="entities.{{ entity_camel }}.home.createOrEditLabel">Create or edit a {{ entity }}</Translate>
       </Typography>
       {loading ? (
         <Typography>Loading...</Typography>
@@ -125,7 +125,7 @@ export const {{ entity }}Update = () => {
               control={control}
               render={({ field }) => (
                 <FormControlLabel
-                  label={translate('baseApp.{{ entity_camel }}.{{ f.name }}')}
+                  label={translate('entities.{{ entity_camel }}.{{ f.name }}')}
                   control={
                     <Checkbox
                       id="{{ entity_kebab }}-{{ f.name }}"
@@ -142,7 +142,7 @@ export const {{ entity }}Update = () => {
 {%- else %}
             <TextField
               id="{{ entity_kebab }}-{{ f.name }}"
-              label={translate('baseApp.{{ entity_camel }}.{{ f.name }}')}
+              label={translate('entities.{{ entity_camel }}.{{ f.name }}')}
 {%- if f.type in numeric %}
               type="number"
 {%- elif f.type == 'LocalDate' %}

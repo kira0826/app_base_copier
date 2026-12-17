@@ -31,10 +31,6 @@ TEXT_SUFFIXES = {"", ".ts", ".tsx", ".js", ".json", ".html", ".scss", ".css", ".
 ACCOUNT_I18N = ("activate", "password", "register", "reset", "sessions", "settings", "configuration", "logs", "metrics")
 
 
-def _owned_by(task: int) -> pytest.MarkDecorator:
-    return pytest.mark.xfail(strict=True, reason=f"owned by Task {task}")
-
-
 PATTERNS: list[Any] = [
     pytest.param(r"react-jhipster", SPA_GLOBS, id="react-jhipster"),
     pytest.param(r"management/(info|env|configprops|loggers|threaddump|jhi)|swagger|v3/api-docs", SPA_GLOBS, id="admin-actuator"),
@@ -44,9 +40,9 @@ PATTERNS: list[Any] = [
         SPA_GLOBS,
         id="build-leftovers",
     ),
-    pytest.param(r"baseApp\.|I18N_PREFIX: Final = \"baseApp\"", (*SPA_GLOBS, *BACKEND_FILES), id="entity-prefix", marks=_owned_by(5)),
-    pytest.param(r"jhipster\.tech/problem", (*SPA_GLOBS, *BACKEND_FILES), id="problem-types", marks=_owned_by(5)),
-    pytest.param(r"jhipster", SPA_GLOBS, id="any-jhipster", marks=_owned_by(5)),
+    pytest.param(r"baseApp\.|I18N_PREFIX: Final = \"baseApp\"", (*SPA_GLOBS, *BACKEND_FILES), id="entity-prefix"),
+    pytest.param(r"jhipster\.tech/problem", (*SPA_GLOBS, *BACKEND_FILES), id="problem-types"),
+    pytest.param(r"jhipster", SPA_GLOBS, id="any-jhipster"),
 ]
 
 

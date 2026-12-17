@@ -1,7 +1,7 @@
 import { applyMiddleware, createStore } from 'redux';
 import * as toastify from 'react-toastify'; // synthetic default import doesn't work here due to mocking.
 import sinon from 'sinon';
-import { registerTranslations } from 'app/shared/i18n';
+import { registerTranslations, resetTranslations, setCurrentLocale } from 'app/shared/i18n';
 
 import notificationMiddleware from './notification-middleware';
 
@@ -35,7 +35,7 @@ describe('Notification Middleware', () => {
       isAxiosError: true,
       response: {
         data: {
-          type: 'https://www.jhipster.tech/problem/problem-with-message',
+          type: 'urn:problem-type:problem-with-message',
           title: 'Method argument not valid',
           status: 400,
           path: '/api/foos',
@@ -114,7 +114,7 @@ describe('Notification Middleware', () => {
         data: {
           title: 'Incorrect password',
           status: 400,
-          type: 'https://www.jhipster.tech/problem/invalid-password',
+          type: 'urn:problem-type:invalid-password',
         },
         status: 400,
       },
@@ -264,7 +264,7 @@ describe('Notification Middleware', () => {
         isAxiosError: true,
         response: {
           status: 500,
-          data: { type: 'https://www.jhipster.tech/problem/problem-with-message', status: 500, message: 'error.http.500', detail: 'Boom' },
+          data: { type: 'urn:problem-type:problem-with-message', status: 500, message: 'error.http.500', detail: 'Boom' },
         },
       },
     });
@@ -313,5 +313,23 @@ describe('Notification Middleware', () => {
   it('should handle actions that carry an error without being rejected', () => {
     store.dispatch({ type: 'OTHER', error: new Error('other failure') });
     expect((toastify.toast as any).error.getCall(0).args[0]).toEqual('other failure');
+  });
+
+  describe('field error labels', () => {
+    beforeEach(() => {
+      registerTranslations('es', { entities: { foos: { minField: 'Campo mínimo' } }, error: { Size: 'Revise {{ fieldName }}' } });
+      setCurrentLocale('es');
+    });
+
+    afterEach(() => {
+      resetTranslations();
+      registerTranslations('es', {});
+    });
+
+    it('field error label uses the entities prefix', () => {
+      store.dispatch(VALIDATION_ERROR);
+      const toastMsg = (toastify.toast as any).error.getCall(0).args[0];
+      expect(toastMsg).toBe('Revise Campo mínimo');
+    });
   });
 });
