@@ -17,6 +17,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "rest_framework",
     "app.core",
+    "app.core.security",
+    "app.core.banner",
 ]
 
 MIDDLEWARE = [
@@ -45,6 +47,16 @@ OIDC_CLIENT_ID = require("OIDC_CLIENT_ID", "web_app")
 OIDC_CLIENT_SECRET = require("OIDC_CLIENT_SECRET", "web_app")
 SITE_URL = require("SITE_URL", f"http://localhost:{SERVER_PORT}")
 ALLOWED_ORIGINS = require("ALLOWED_ORIGINS", f"http://localhost:{SERVER_PORT},http://localhost:9000").split(",")
+
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "default"},
+    "authorities": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "authorities",
+        "TIMEOUT": 300,
+        "OPTIONS": {"MAX_ENTRIES": 2000},
+    },
+}
 
 LANGUAGE_CODE = "es"
 TIME_ZONE = "UTC"
