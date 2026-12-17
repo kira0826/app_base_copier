@@ -52,7 +52,9 @@ project_name:
   help: Nombre visible del proyecto
   default: ""
   when: "{{ not entity }}"
-  validator: "{% if not entity and not project_name.strip() %}El nombre es obligatorio{% endif %}"
+  validator: >-
+    {% if not entity and not project_name.strip() %}El nombre es obligatorio{%
+    elif not entity and '|' in project_name %}El nombre no puede contener '|' (separa el título de la página del nombre){% endif %}
 
 project_slug:
   type: str

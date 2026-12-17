@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -67,3 +68,17 @@ def test_generated_tests_do_not_assume_the_base_project(generate) -> None:
         text = path.read_text(encoding="utf-8")
         assert "app_path" not in text, path
         assert "X-baseApp" not in text, path
+
+
+def test_project_name_rejects_pipe(generate) -> None:
+    """The browser title is "<page> | <project>": a pipe in the name would be cut there."""
+    with pytest.raises((CopierError, ValueError), match="project_name"):
+        generate(project_name="Portal | Icesi", project_slug="portal_icesi")
+
+
+def test_keycloak_login_shows_the_project_name(generate) -> None:
+    project: Path = generate(project_name='Mi "Portal" <Icesi>', project_slug="mi_portal")
+    realm = json.loads((project / "docker/realm-config/jhipster-realm.json").read_text(encoding="utf-8"))
+    assert realm["displayName"] == 'Mi "Portal" <Icesi>'
+    assert realm["displayNameHtml"] == '<div class="kc-logo-text"><span>Mi &#34;Portal&#34; &lt;Icesi&gt;</span></div>'
+    assert realm["realm"] == "jhipster"  # issuer path shared with app_base_jh and WSO2: unchanged

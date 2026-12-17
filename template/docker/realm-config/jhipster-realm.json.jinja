@@ -1,8 +1,8 @@
 {
   "id": "jhipster",
   "realm": "jhipster",
-  "displayName": "JHipster",
-  "displayNameHtml": "<div class=\"kc-logo-text\"><span>JHipster</span></div>",
+  "displayName": {{ project_name | tojson }},
+  "displayNameHtml": {{ ('<div class="kc-logo-text"><span>' ~ (project_name | e) ~ '</span></div>') | tojson }},
   "notBefore": 0,
   "defaultSignatureAlgorithm": "RS256",
   "revokeRefreshToken": false,
