@@ -27,6 +27,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "app.core.security.middleware.CsrfCookieMiddleware",
+    "app.core.security.middleware.SecurityHeadersMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -79,6 +81,26 @@ SESSION_COOKIE_PATH = APP_PATH
 APP_PATH_PREFIX = APP_PATH.strip("/") + "/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Security headers (same values as JHipster SecurityConfiguration).
+X_FRAME_OPTIONS = "SAMEORIGIN"
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# CSRF like CookieCsrfTokenRepository.withHttpOnlyFalse(): cookie XSRF-TOKEN, header X-XSRF-TOKEN.
+CSRF_COOKIE_NAME = "XSRF-TOKEN"
+CSRF_HEADER_NAME = "HTTP_X_XSRF_TOKEN"
+CSRF_COOKIE_HTTPONLY = False
+CSRF_COOKIE_PATH = APP_PATH
+CSRF_COOKIE_SECURE = DJANGO_ENV != "dev"
+CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_TRUSTED_ORIGINS = ALLOWED_ORIGINS
+
 REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "app.core.security.drf.BearerJwtAuthentication",
+        "app.core.security.drf.OidcSessionAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": ["app.core.security.drf.IsAuthenticatedPrincipal"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "UNAUTHENTICATED_USER": None,
 }

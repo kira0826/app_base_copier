@@ -25,6 +25,11 @@ def _oidc_settings(settings: pytest.FixtureRequest) -> None:
 
 
 @pytest.fixture(autouse=True)
+def _test_urls(settings: pytest.FixtureRequest) -> None:
+    settings.ROOT_URLCONF = "tests.urls"  # type: ignore[attr-defined]
+
+
+@pytest.fixture(autouse=True)
 def _clear_authorities_cache() -> None:
     authorities.clear_cache()
 
