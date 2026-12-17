@@ -1,0 +1,27 @@
+{%- from "entity/template/~fields.jinja" import model_field -%}
+{%- set used = [] -%}
+{%- if field_specs | selectattr('max', 'ne', none) | list %}{% set _ = used.append('MaxValueValidator') %}{% endif -%}
+{%- if field_specs | selectattr('minlength', 'ne', none) | list %}{% set _ = used.append('MinLengthValidator') %}{% endif -%}
+{%- if field_specs | selectattr('min', 'ne', none) | list %}{% set _ = used.append('MinValueValidator') %}{% endif -%}
+"""{{ entity }}{% if documentation %}: {{ documentation }}{% endif %} (generated from .copier-answers.entity-{{ entity_kebab }}.yml)."""
+
+{% if used -%}
+from django.core.validators import {{ used | join(', ') }}
+{% endif -%}
+from django.db import models
+
+
+class {{ entity }}(models.Model):
+{%- for f in field_specs %}
+{%- if f.doc %}
+    # {{ f.doc }}
+{%- endif %}
+    {{ f.snake }} = {{ model_field(f, '', True) }}{% if f.type == 'String' and not f.required %}  # noqa: DJ001 (JSON null like JHipster){% endif %}
+{%- endfor %}
+
+    class Meta:
+        db_table = "{{ table or ('APP_' ~ entity_upper) }}"
+        ordering = ["id"]
+
+    def __str__(self) -> str:
+        return f"{{ entity }} {self.pk}"

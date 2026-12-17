@@ -1,0 +1,162 @@
+{%- from "entity/template/~ui.jinja" import display, date_formats -%}
+{%- set dates = field_specs | selectattr('type', 'in', ['LocalDate', 'Instant']) | list -%}
+{%- set paginated = pagination == 'pagination' -%}
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { Translate } from 'react-jhipster';
+{%- if dates %}
+import dayjs from 'dayjs';
+{%- endif %}
+import {
+  Box,
+  Button,
+  Paper,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+{%- if paginated %}
+  TablePagination,
+{%- endif %}
+  TableRow,
+  TableSortLabel,
+  Typography,
+} from '@mui/material';
+
+import { useAppDispatch, useAppSelector } from 'app/config/store';
+{%- if dates %}
+import { {{ date_formats(field_specs) }} } from 'app/config/constants';
+{%- endif %}
+import { ASC, DESC{% if paginated %}, ITEMS_PER_PAGE{% endif %} } from 'app/shared/util/pagination.constants';
+import { getEntities, select{{ entity }}State } from './{{ entity_kebab }}.reducer';
+
+const styles = {
+  toolbar: { mb: 2, alignItems: 'center', justifyContent: 'space-between' },
+  rowActions: { justifyContent: 'flex-end' },
+} as const;
+
+const COLUMNS = ['id'{% for f in field_specs %}, '{{ f.name }}'{% endfor %}] as const;
+
+export const {{ entity }} = () => {
+  const dispatch = useAppDispatch();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const params = new URLSearchParams(location.search);
+  const [sortField, sortOrder] = (params.get('sort') ?? 'id,asc').split(',');
+  const [sort, setSort] = useState(sortField);
+  const [order, setOrder] = useState(sortOrder === DESC ? DESC : ASC);
+{%- if paginated %}
+  const [page, setPage] = useState(Math.max(Number(params.get('page') ?? 0), 0));
+{%- endif %}
+
+  const { entities, loading{% if paginated %}, totalItems{% endif %} } = useAppSelector(select{{ entity }}State);
+
+  const load = () =>
+    dispatch(getEntities({ {% if paginated %}page, size: ITEMS_PER_PAGE, {% endif %}sort: `${sort},${order}` }));
+
+  useEffect(() => {
+    load();
+    const search = `?{% if paginated %}page=${page}&{% endif %}sort=${sort},${order}`;
+    if (location.search !== search) {
+      navigate(`${location.pathname}${search}`, { replace: true });
+    }
+  }, [{% if paginated %}page, {% endif %}sort, order]);
+
+  const sortBy = (field: string) => () => {
+    setOrder(sort === field && order === ASC ? DESC : ASC);
+    setSort(field);
+  };
+
+  return (
+    <Box>
+      <Stack direction="row" sx={styles.toolbar}>
+        <Typography variant="h5" component="h2" id="{{ entity_kebab }}-heading" data-cy="{{ entity }}Heading">
+          <Translate contentKey="baseApp.{{ entity_camel }}.home.title">{{ entity }}</Translate>
+        </Typography>
+        <Stack direction="row" spacing={1}>
+          <Button variant="outlined" onClick={load} disabled={loading}>
+            <Translate contentKey="baseApp.{{ entity_camel }}.home.refreshListLabel">Refresh list</Translate>
+          </Button>
+          <Button
+            component={Link}
+            to="/{{ entity_kebab }}/new"
+            variant="contained"
+            id="jh-create-entity"
+            data-cy="entityCreateButton"
+          >
+            <Translate contentKey="baseApp.{{ entity_camel }}.home.createLabel">Create a new {{ entity }}</Translate>
+          </Button>
+        </Stack>
+      </Stack>
+      {entities && entities.length > 0 ? (
+        <TableContainer component={Paper} variant="outlined">
+          <Table size="small" data-cy="entityTable">
+            <TableHead>
+              <TableRow>
+                {COLUMNS.map(column => (
+                  <TableCell key={column}>
+                    <TableSortLabel active={sort === column} direction={sort === column ? (order as 'asc' | 'desc') : 'asc'} onClick={sortBy(column)}>
+                      <Translate contentKey={`baseApp.{{ entity_camel }}.${column}`}>{column}</Translate>
+                    </TableSortLabel>
+                  </TableCell>
+                ))}
+                <TableCell />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {entities.map(item => (
+                <TableRow key={item.id} data-cy="entityTableRow">
+                  <TableCell>
+                    <Link to={`/{{ entity_kebab }}/${item.id}`}>{item.id}</Link>
+                  </TableCell>
+{%- for f in field_specs %}
+                  <TableCell>{{ display(f, 'item') }}</TableCell>
+{%- endfor %}
+                  <TableCell align="right">
+                    <Stack direction="row" spacing={1} sx={styles.rowActions}>
+                      <Button component={Link} to={`/{{ entity_kebab }}/${item.id}`} size="small" data-cy="entityDetailsButton">
+                        <Translate contentKey="entity.action.view">View</Translate>
+                      </Button>
+                      <Button component={Link} to={`/{{ entity_kebab }}/${item.id}/edit`} size="small" data-cy="entityEditButton">
+                        <Translate contentKey="entity.action.edit">Edit</Translate>
+                      </Button>
+                      <Button
+                        component={Link}
+                        to={`/{{ entity_kebab }}/${item.id}/delete`}
+                        size="small"
+                        color="error"
+                        data-cy="entityDeleteButton"
+                      >
+                        <Translate contentKey="entity.action.delete">Delete</Translate>
+                      </Button>
+                    </Stack>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+{%- if paginated %}
+          <TablePagination
+            component="div"
+            count={totalItems ?? 0}
+            page={page}
+            onPageChange={(_event, value) => setPage(value)}
+            rowsPerPage={ITEMS_PER_PAGE}
+            rowsPerPageOptions={[ITEMS_PER_PAGE]}
+          />
+{%- endif %}
+        </TableContainer>
+      ) : (
+        !loading && (
+          <Typography color="warning.main">
+            <Translate contentKey="baseApp.{{ entity_camel }}.home.notFound">No {{ entity }} found</Translate>
+          </Typography>
+        )
+      )}
+    </Box>
+  );
+};
+
+export default {{ entity }};

@@ -1,0 +1,15 @@
+{#- JSX that shows one field value of `item` (list cells and detail page). -#}
+{%- macro display(f, item) -%}
+{%- if f.type == 'Boolean' -%}{{ '{' }}{{ item }}.{{ f.name }} ? 'true' : 'false'{{ '}' }}
+{%- elif f.type == 'LocalDate' -%}{{ '{' }}{{ item }}.{{ f.name }} ? dayjs({{ item }}.{{ f.name }}).format(APP_LOCAL_DATE_FORMAT) : null{{ '}' }}
+{%- elif f.type == 'Instant' -%}{{ '{' }}{{ item }}.{{ f.name }} ? dayjs({{ item }}.{{ f.name }}).format(APP_DATE_FORMAT) : null{{ '}' }}
+{%- else -%}{{ '{' }}{{ item }}.{{ f.name }}{{ '}' }}
+{%- endif -%}
+{%- endmacro -%}
+{#- Names imported from app/config/constants for the date fields. -#}
+{%- macro date_formats(field_specs) -%}
+{%- set names = [] -%}
+{%- if field_specs | selectattr('type', 'eq', 'Instant') | list %}{% set _ = names.append('APP_DATE_FORMAT') %}{% endif -%}
+{%- if field_specs | selectattr('type', 'eq', 'LocalDate') | list %}{% set _ = names.append('APP_LOCAL_DATE_FORMAT') %}{% endif -%}
+{{ names | join(', ') }}
+{%- endmacro -%}

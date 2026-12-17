@@ -4,7 +4,7 @@
 Stdlib only. Usage:
 
     python3 jhipster_json_to_yaml.py --input <dir with *.json> --output <dir>
-        [--template <ABSOLUTE path or URL of the entity subtemplate>]
+        [--template <ABSOLUTE path or URL of the app_base_copier repository root>]
         [--project <project dir>]
 
 Writes one <kebab>.yml per convertible entity and REPORT.md, prints the report.
@@ -357,7 +357,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--input", required=True, type=Path, help="directory with JHipster entity JSON files")
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--template", default="<ABSOLUTE_ENTITY_TEMPLATE>", help="absolute path or URL of the entity subtemplate")
+    parser.add_argument("--template", default="<ABSOLUTE_APP_BASE_COPIER>", help="absolute path or URL of the app_base_copier repository root")
     parser.add_argument("--project", default="<PROJECT_DIR>", help="target project; used to find already generated entities")
     args = parser.parse_args(argv)
 

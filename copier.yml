@@ -1,27 +1,63 @@
 # Copier template: Django + DRF monolith ported from app_base_jh (main @ 7c3c360).
+#
+# One template, two modes:
+#   - project: copier copy <this repo> <dest>                        -> template/
+#   - entity:  copier copy --data-file estudiante.yml <this repo> <project>  -> entity/template/
+#     (the entity YAML of the jdl-to-copier skill; its `entity` key selects this mode)
+# Both live behind this root copier.yml because Copier only records `_commit` (needed by
+# `copier update`) when the template path is a git repository root.
 _min_copier_version: "9.19.1"
-_subdirectory: template
+_subdirectory: "{{ 'entity/template' if entity else 'template' }}"
 _templates_suffix: .jinja
 _preserve_symlinks: true
-_answers_file: .copier-answers.yml
+_exclude:
+  # Copier's defaults, plus the Jinja macro files (named ~*.jinja) shared by the entity templates.
+  - copier.yaml
+  - copier.yml
+  - "~*"
+  - "**/~*"
+  - "*.py[co]"
+  - __pycache__
+  - .git
+  - .DS_Store
+  - .svn
+  # An entity in a backend-profile project gets no UI (the project answers say which profile it has).
+  - "{{ 'frontend' if entity and project_profile == 'backend' else '~none~' }}"
+  - "{{ 'tests/e2e' if entity and project_profile == 'backend' else '~none~' }}"
+_external_data:
+  project: .copier-answers.yml
+_answers_file: "{{ ('.copier-answers.entity-' ~ entity_kebab ~ '.yml') if entity else '.copier-answers.yml' }}"
 
+# ---------------------------------------------------------------- mode selector
+entity:
+  type: str
+  help: Entidad a generar (PascalCase). Vacío = proyecto
+  default: ""
+  when: "{{ entity != '' }}"
+  validator: "{% if entity and not (entity | regex_search('^[A-Z][A-Za-z0-9]*$')) %}La entidad va en PascalCase{% endif %}"
+
+# ---------------------------------------------------------------- project questions
 project_name:
   type: str
   help: Nombre visible del proyecto
-  validator: "{% if not project_name.strip() %}El nombre es obligatorio{% endif %}"
+  default: ""
+  when: "{{ not entity }}"
+  validator: "{% if not entity and not project_name.strip() %}El nombre es obligatorio{% endif %}"
 
 project_slug:
   type: str
   help: Nombre técnico (minúsculas y guion bajo)
-  default: "{{ project_name.strip() | lower | replace(' ', '_') | replace('-', '_') }}"
-  validator: "{% if not (project_slug | regex_search('^[a-z][a-z0-9_]*$')) %}Solo minúsculas, dígitos y guion bajo, empezando por letra{% endif %}"
+  default: "{{ (project_name or '').strip() | lower | replace(' ', '_') | replace('-', '_') }}"
+  when: "{{ not entity }}"
+  validator: "{% if not entity and not (project_slug | regex_search('^[a-z][a-z0-9_]*$')) %}Solo minúsculas, dígitos y guion bajo, empezando por letra{% endif %}"
 
 app_path:
   type: str
   help: Context path (como server.servlet.context-path)
   default: "/{{ project_slug }}"
+  when: "{{ not entity }}"
   validator: >-
-    {% if not app_path.startswith('/') or app_path.endswith('/') or app_path == '/' %}Debe empezar por / y no terminar en /{% endif %}
+    {% if not entity and (not app_path.startswith('/') or app_path.endswith('/') or app_path == '/') %}Debe empezar por / y no terminar en /{% endif %}
 
 profile:
   type: str
@@ -30,20 +66,156 @@ profile:
     Fullstack (backend + SPA): fullstack
     Solo backend: backend
   default: fullstack
+  when: "{{ not entity }}"
 
 usa_banner:
   type: bool
   help: ¿El proyecto lee Banner (SPRIDEN, SPBPERS, ZSRFOTOS, GORIROL)?
   default: true
+  when: "{{ not entity }}"
 
 server_port:
   type: int
   help: Puerto local del backend
   default: 8080
+  when: "{{ not entity }}"
 
 app_name:
   type: str
   when: false
   default: >-
-    {%- set parts = project_slug.split('_') -%}
+    {%- set parts = (project_slug or 'app').split('_') -%}
     {{ parts[0] }}{% for p in parts[1:] %}{{ p | capitalize }}{% endfor %}App
+
+# ---------------------------------------------------------------- entity questions
+# One question per key of jdl-to-copier's references/entity-yaml.schema.json (schema_version 1).
+# Subtemplate v1 scope: String, Integer, Long, BigDecimal, Boolean, LocalDate, Instant;
+# validations required, minlength, maxlength, min, max; pagination "pagination" or "no".
+schema_version:
+  type: int
+  default: 1
+  when: "{{ entity != '' }}"
+  validator: "{% if entity and schema_version != 1 %}Solo schema_version 1{% endif %}"
+
+documentation:
+  type: str
+  default: ""
+  when: "{{ entity != '' }}"
+
+table:
+  type: str
+  default: ""
+  when: "{{ entity != '' }}"
+
+banner:
+  type: bool
+  default: false
+  when: "{{ entity != '' }}"
+  validator: "{% if entity and banner %}Entidades Banner: llegan en una versión posterior de la subplantilla{% endif %}"
+
+read_only:
+  type: bool
+  default: false
+  when: "{{ entity != '' }}"
+  validator: "{% if entity and read_only %}read_only: llega en una versión posterior de la subplantilla{% endif %}"
+
+pagination:
+  type: str
+  default: "no"
+  when: "{{ entity != '' }}"
+  validator: "{% if entity and pagination not in ['pagination', 'no'] %}pagination admite 'pagination' o 'no' en esta versión{% endif %}"
+
+filtering:
+  type: bool
+  default: false
+  when: "{{ entity != '' }}"
+  validator: "{% if entity and filtering %}filtering: llega en una versión posterior de la subplantilla{% endif %}"
+
+authorities:
+  type: yaml
+  default: "[]"
+  when: "{{ entity != '' }}"
+
+primary_key:
+  type: yaml
+  default: "[]"
+  when: "{{ entity != '' }}"
+  validator: "{% if entity and primary_key %}primary_key solo aplica a entidades Banner{% endif %}"
+
+fields:
+  type: yaml
+  default: "[]"
+  when: "{{ entity != '' }}"
+  validator: >-
+    {%- if entity -%}
+    {%- if not fields -%}La entidad necesita al menos un campo{%- endif -%}
+    {%- for f in fields -%}
+    {%- if f.type not in ['String', 'Integer', 'Long', 'BigDecimal', 'Boolean', 'LocalDate', 'Instant'] -%}Tipo {{ f.type }} de {{ f.name }} no soportado en esta versión. {% endif -%}
+    {%- for v in (f.validations or {}) -%}
+    {%- if v not in ['required', 'minlength', 'maxlength', 'min', 'max'] -%}Validación {{ v }} de {{ f.name }} no soportada en esta versión. {% endif -%}
+    {%- endfor -%}
+    {%- if f.name in ['id', 'pk'] -%}El campo {{ f.name }} está reservado. {% endif -%}
+    {%- endfor -%}
+    {%- endif -%}
+
+relationships:
+  type: yaml
+  default: "[]"
+  when: "{{ entity != '' }}"
+  validator: "{% if entity and relationships %}Relaciones: llegan en una versión posterior de la subplantilla{% endif %}"
+
+# ---------------------------------------------------------------- derived entity names (not stored)
+project_profile:
+  type: str
+  help: Perfil del proyecto (se lee de .copier-answers.yml del proyecto)
+  choices: [fullstack, backend]
+  # Read once from the project and stored in the entity answers, so `copier update` does not need the file.
+  default: "{{ _external_data.project.profile | default('fullstack') if entity else 'fullstack' }}"
+  when: "{{ entity != '' }}"
+
+entity_snake:
+  type: str
+  when: false
+  default: "{{ entity | regex_replace('(?<!^)([A-Z])', '_\\1') | lower }}"
+
+entity_kebab:
+  type: str
+  when: false
+  default: "{{ entity_snake | replace('_', '-') }}"
+
+entity_camel:
+  type: str
+  when: false
+  default: "{{ entity[:1] | lower }}{{ entity[1:] }}"
+
+entity_plural:
+  type: str
+  when: false
+  default: "{{ entity_kebab }}s"
+
+entity_upper:
+  type: str
+  when: false
+  default: "{{ entity_snake | upper }}"
+
+field_specs:
+  type: json
+  when: false
+  default: >-
+    [{%- for f in (fields or []) -%}
+    {%- set v = f.validations or {} -%}
+    {%- set snake = f.name | regex_replace('([A-Z])', '_\\1') | lower -%}
+    {"name": {{ f.name | tojson }}, "snake": {{ snake | tojson }},
+     "column": {{ (f.column or (snake | upper)) | tojson }}, "type": {{ f.type | tojson }},
+     "doc": {{ (f.documentation or '') | tojson }}, "required": {{ (v.required or false) | tojson }},
+     "minlength": {{ v.minlength | default(none) | tojson }}, "maxlength": {{ v.maxlength | default(none) | tojson }},
+     "min": {{ v.min | default(none) | tojson }}, "max": {{ v.max | default(none) | tojson }}}
+    {{- "," if not loop.last }}
+    {%- endfor -%}]
+
+# ---------------------------------------------------------------- tasks
+_tasks:
+  # Format the generated entity with the project's own ruff/prettier, as JHipster does on generation.
+  # A no-op where those tools are not installed (e.g. the temporary copies `copier update` renders).
+  - command: "[ ! -f scripts/format_entity.sh ] || sh scripts/format_entity.sh {{ entity_snake }} {{ entity_kebab }} {{ entity_camel }}"
+    when: "{{ entity != '' }}"

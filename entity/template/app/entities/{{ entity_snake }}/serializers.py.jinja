@@ -1,0 +1,42 @@
+{%- set drf_type = {'String': 'CharField', 'Integer': 'IntegerField', 'Long': 'IntegerField', 'BigDecimal': 'DecimalField', 'Boolean': 'BooleanField', 'LocalDate': 'DateField', 'Instant': 'DateTimeField'} -%}
+"""JSON contract of {{ entity }}: camelCase names, like the JHipster DTO."""
+
+{% if field_specs | selectattr('type', 'eq', 'BigDecimal') | list -%}
+from decimal import Decimal  # noqa: F401
+
+{% endif -%}
+from rest_framework import serializers
+
+from app.entities.{{ entity_snake }}.models import {{ entity }}
+
+
+class {{ entity }}Serializer(serializers.ModelSerializer[{{ entity }}]):
+    id = serializers.IntegerField(read_only=True)
+{%- for f in field_specs %}
+{%- set kw = [] %}
+{%- if f.name != f.snake %}{% set _ = kw.append('source="' ~ f.snake ~ '"') %}{% endif %}
+{%- if f.type == 'String' %}{% set _ = kw.append('max_length=' ~ (f.maxlength or 255)) %}{% if f.minlength is not none %}{% set _ = kw.append('min_length=' ~ f.minlength) %}{% endif %}{% endif %}
+{%- if f.type == 'BigDecimal' %}{% set _ = kw.append('max_digits=21') %}{% set _ = kw.append('decimal_places=2') %}{% set _ = kw.append('coerce_to_string=False') %}{% endif %}
+{%- if f.type in ['Integer', 'Long'] %}{% if f.min is not none %}{% set _ = kw.append('min_value=' ~ f.min) %}{% endif %}{% if f.max is not none %}{% set _ = kw.append('max_value=' ~ f.max) %}{% endif %}{% endif %}
+{%- if f.type == 'BigDecimal' %}{% if f.min is not none %}{% set _ = kw.append('min_value=Decimal("' ~ f.min ~ '")') %}{% endif %}{% if f.max is not none %}{% set _ = kw.append('max_value=Decimal("' ~ f.max ~ '")') %}{% endif %}{% endif %}
+{%- if f.required %}{% set _ = kw.append('required=True') %}{% else %}{% set _ = kw.append('required=False') %}{% set _ = kw.append('allow_null=True') %}{% if f.type == 'String' %}{% set _ = kw.append('allow_blank=True') %}{% endif %}{% endif %}
+    {{ f.name }} = serializers.{{ drf_type[f.type] }}({{ kw | join(', ') }})
+{%- endfor %}
+
+    class Meta:
+        model = {{ entity }}
+        fields = [
+            "id",
+{%- for f in field_specs %}
+            "{{ f.name }}",
+{%- endfor %}
+        ]
+
+
+# JSON name -> model attribute, for sorting and full replacement on PUT.
+JSON_TO_MODEL: dict[str, str] = {
+    "id": "id",
+{%- for f in field_specs %}
+    "{{ f.name }}": "{{ f.snake }}",
+{%- endfor %}
+}

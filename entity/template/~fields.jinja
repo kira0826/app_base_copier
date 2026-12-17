@@ -1,0 +1,18 @@
+{#- Shared by models.py and migrations/0001_initial.py so both always agree (makemigrations --check). -#}
+{%- macro model_field(f, vp, multiline=False) -%}
+{%- set validators = [] -%}
+{%- if f.minlength is not none %}{% set _ = validators.append(vp ~ 'MinLengthValidator(' ~ f.minlength ~ ')') %}{% endif -%}
+{%- if f.min is not none %}{% set _ = validators.append(vp ~ 'MinValueValidator(' ~ f.min ~ ')') %}{% endif -%}
+{%- if f.max is not none %}{% set _ = validators.append(vp ~ 'MaxValueValidator(' ~ f.max ~ ')') %}{% endif -%}
+{%- set kw = [] -%}
+{%- if f.type == 'String' %}{% set _ = kw.append('max_length=' ~ (f.maxlength or 255)) %}{% endif -%}
+{%- if f.type == 'BigDecimal' %}{% set _ = kw.append('max_digits=21') %}{% set _ = kw.append('decimal_places=2') %}{% endif -%}
+{%- if not f.required %}{% set _ = kw.append('null=True') %}{% set _ = kw.append('blank=True') %}{% endif -%}
+{%- if validators %}{% set _ = kw.append('validators=[' ~ validators | join(', ') ~ ']') %}{% endif -%}
+{%- set _ = kw.append('db_column="' ~ f.column ~ '"') -%}
+{%- set django_type = {'String': 'CharField', 'Integer': 'IntegerField', 'Long': 'BigIntegerField', 'BigDecimal': 'DecimalField', 'Boolean': 'BooleanField', 'LocalDate': 'DateField', 'Instant': 'DateTimeField'}[f.type] -%}
+{%- if multiline %}models.{{ django_type }}(
+        {{ kw | join(',\n        ') }},
+    )
+{%- else %}models.{{ django_type }}({{ kw | join(', ') }}){% endif %}
+{%- endmacro -%}

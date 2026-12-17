@@ -1,0 +1,35 @@
+"""Business logic of {{ entity }}. Every write runs in a transaction (SEC-12)."""
+
+from typing import Any
+
+from django.db import transaction
+from django.db.models import QuerySet
+
+from app.entities.{{ entity_snake }}.models import {{ entity }}
+from app.entities.{{ entity_snake }}.serializers import JSON_TO_MODEL
+
+EDITABLE_FIELDS = tuple(attr for attr in JSON_TO_MODEL.values() if attr != "id")
+
+
+def queryset() -> QuerySet[{{ entity }}]:
+    return {{ entity }}.objects.all()
+
+
+@transaction.atomic
+def create(data: dict[str, Any]) -> {{ entity }}:
+    return {{ entity }}.objects.create(**data)
+
+
+@transaction.atomic
+def update(instance: {{ entity }}, data: dict[str, Any], *, replace: bool) -> {{ entity }}:
+    """replace=True is PUT (fields not sent become null, like the JHipster DTO); False is PATCH."""
+    values = {attr: data.get(attr) for attr in EDITABLE_FIELDS} if replace else data
+    for attr, value in values.items():
+        setattr(instance, attr, value)
+    instance.save()
+    return instance
+
+
+@transaction.atomic
+def delete(instance: {{ entity }}) -> None:
+    instance.delete()

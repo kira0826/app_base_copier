@@ -1,0 +1,7 @@
+from django.apps import AppConfig
+
+
+class {{ entity }}Config(AppConfig):
+    name = "app.entities.{{ entity_snake }}"
+    label = "{{ entity_snake }}"
+    verbose_name = "{{ entity }}"

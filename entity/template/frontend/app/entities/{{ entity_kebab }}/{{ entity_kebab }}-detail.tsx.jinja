@@ -1,0 +1,72 @@
+{%- from "entity/template/~ui.jinja" import display, date_formats -%}
+{%- set dates = field_specs | selectattr('type', 'in', ['LocalDate', 'Instant']) | list -%}
+import { useEffect } from 'react';
+import { Link, useParams } from 'react-router';
+import { Translate } from 'react-jhipster';
+{%- if dates %}
+import dayjs from 'dayjs';
+{%- endif %}
+import { Box, Button, Paper, Stack, Typography } from '@mui/material';
+
+import { useAppDispatch, useAppSelector } from 'app/config/store';
+{%- if dates %}
+import { {{ date_formats(field_specs) }} } from 'app/config/constants';
+{%- endif %}
+import { getEntity, select{{ entity }}State } from './{{ entity_kebab }}.reducer';
+
+const styles = {
+  heading: { mb: 2 },
+  card: { p: 2, mb: 2 },
+  grid: { display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 3, rowGap: 1, m: 0 },
+  term: { fontWeight: 'bold' },
+  value: { m: 0 },
+} as const;
+
+export const {{ entity }}Detail = () => {
+  const dispatch = useAppDispatch();
+  const { id } = useParams<'id'>();
+
+  useEffect(() => {
+    if (id) {
+      dispatch(getEntity(id));
+    }
+  }, [id]);
+
+  const {{ entity_camel }}Entity = useAppSelector(select{{ entity }}State).entity;
+
+  return (
+    <Box>
+      <Typography variant="h5" component="h2" data-cy="{{ entity_camel }}DetailsHeading" sx={styles.heading}>
+        <Translate contentKey="baseApp.{{ entity_camel }}.detail.title">{{ entity }}</Translate>
+      </Typography>
+      <Paper variant="outlined" sx={styles.card}>
+        <Box component="dl" sx={styles.grid}>
+          <Box component="dt" sx={styles.term}>
+            <Translate contentKey="global.field.id">ID</Translate>
+          </Box>
+          <Box component="dd" sx={styles.value}>
+            {{ '{' }}{{ entity_camel }}Entity.id{{ '}' }}
+          </Box>
+{%- for f in field_specs %}
+          <Box component="dt" sx={styles.term} id="{{ f.name }}">
+            <Translate contentKey="baseApp.{{ entity_camel }}.{{ f.name }}">{{ f.name }}</Translate>
+          </Box>
+          <Box component="dd" sx={styles.value}>
+            {{ display(f, entity_camel ~ 'Entity') }}
+          </Box>
+{%- endfor %}
+        </Box>
+      </Paper>
+      <Stack direction="row" spacing={1}>
+        <Button component={Link} to="/{{ entity_kebab }}" variant="outlined" data-cy="entityDetailsBackButton">
+          <Translate contentKey="entity.action.back">Back</Translate>
+        </Button>
+        <Button component={Link} to={`/{{ entity_kebab }}/${{ '{' }}{{ entity_camel }}Entity.id{{ '}' }}/edit`} variant="contained">
+          <Translate contentKey="entity.action.edit">Edit</Translate>
+        </Button>
+      </Stack>
+    </Box>
+  );
+};
+
+export default {{ entity }}Detail;

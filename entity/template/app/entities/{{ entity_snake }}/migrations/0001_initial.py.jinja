@@ -1,0 +1,25 @@
+{%- from "entity/template/~fields.jinja" import model_field -%}
+import django.core.validators  # noqa: F401
+from django.db import migrations, models
+
+
+class Migration(migrations.Migration):
+    initial = True
+
+    dependencies: list[tuple[str, str]] = []
+
+    operations = [
+        migrations.CreateModel(
+            name="{{ entity }}",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+{%- for f in field_specs %}
+                ("{{ f.snake }}", {{ model_field(f, 'django.core.validators.') }}),
+{%- endfor %}
+            ],
+            options={
+                "db_table": "{{ table or ('APP_' ~ entity_upper) }}",
+                "ordering": ["id"],
+            },
+        ),
+    ]

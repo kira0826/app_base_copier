@@ -1,0 +1,8 @@
+entity Estudiante {
+  nombre String required maxlength(100)
+  codigo String required minlength(3) maxlength(9)
+  creditos Integer min(0) max(300)
+  activo Boolean
+  fechaIngreso LocalDate
+}
+paginate Estudiante with pagination

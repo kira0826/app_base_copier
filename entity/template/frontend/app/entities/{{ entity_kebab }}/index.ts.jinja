@@ -1,0 +1,17 @@
+import type { AuthorityType } from 'app/config/constants';
+import type { IEntity } from 'app/shared/layout/menus/entities';
+import {{ entity }}Routes from './{{ entity_kebab }}-routes';
+import {{ entity_camel }}Reducer from './{{ entity_kebab }}.reducer';
+
+// Registered automatically by app/entities/registry.ts (menu, routes and reducer).
+const {{ entity_camel }}: IEntity = {
+  id: '{{ entity_kebab }}',
+  translateKey: 'global.menu.entities.{{ entity_camel }}',
+  to: '/{{ entity_kebab }}',
+  Component: {{ entity }}Routes,
+  authorities: {{ (authorities or ['ROLE_USER']) | list | tojson | replace('"', "'") | replace(',', ', ') }} as AuthorityType[],
+};
+
+export const reducer = { {{ entity_camel }}: {{ entity_camel }}Reducer };
+
+export default {{ entity_camel }};

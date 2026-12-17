@@ -8,13 +8,14 @@ import PageNotFound from 'app/shared/error/page-not-found';
 const EntitiesRoutes = () => {
   return (
     <ErrorBoundaryRoutes>
-      {/* Folders only group other entries in the menu: they have neither a path nor a component */}
+      {/* Folders only group other entries in the menu: they have neither a path nor a component.
+          Each entity owns the subroutes below its path (list, new, :id, :id/edit, :id/delete). */}
       {entityItems
         .filter((entity): entity is IEntity & Required<Pick<IEntity, 'to' | 'Component'>> => Boolean(entity.to && entity.Component))
         .map(({ id, to, authorities, Component }) => (
           <Route
             key={id}
-            path={to}
+            path={`${to.replace(/^\//, '')}/*`}
             element={
               <PrivateRoute hasAnyAuthorities={authorities}>
                 <Component />

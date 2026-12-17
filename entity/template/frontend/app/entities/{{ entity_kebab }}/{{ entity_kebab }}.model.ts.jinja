@@ -1,0 +1,13 @@
+{%- set ts = {'String': 'string', 'Integer': 'number', 'Long': 'number', 'BigDecimal': 'number', 'Boolean': 'boolean', 'LocalDate': 'string', 'Instant': 'string'} -%}
+export interface I{{ entity }} {
+  id?: number;
+{%- for f in field_specs %}
+  {{ f.name }}?: {{ ts[f.type] }} | null;
+{%- endfor %}
+}
+
+export const defaultValue: Readonly<I{{ entity }}> = {
+{%- for f in field_specs if f.type == 'Boolean' %}
+  {{ f.name }}: false,
+{%- endfor %}
+};

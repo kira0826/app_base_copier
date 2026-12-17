@@ -1,0 +1,31 @@
+{
+  "baseApp": {
+    "{{ entity_camel }}": {
+      "home": {
+        "title": "{{ entity }}",
+        "refreshListLabel": "Refrescar lista",
+        "createLabel": "Crear nuevo {{ entity }}",
+        "createOrEditLabel": "Crear o editar {{ entity }}",
+        "notFound": "Ningún {{ entity }} encontrado"
+      },
+      "created": "Un nuevo {{ entity }} ha sido creado con el identificador {% raw %}{{ param }}{% endraw %}",
+      "updated": "Un {{ entity }} ha sido actualizado con el identificador {% raw %}{{ param }}{% endraw %}",
+      "deleted": "Un {{ entity }} ha sido eliminado con el identificador {% raw %}{{ param }}{% endraw %}",
+      "delete": {
+        "question": "¿Seguro que quiere eliminar {{ entity }} {% raw %}{{ id }}{% endraw %}?"
+      },
+      "detail": {
+        "title": "{{ entity }}"
+      },
+      "id": "ID"{% for f in field_specs %},
+      "{{ f.name }}": {{ f.name | regex_replace("([A-Z])", " \\1") | capitalize | tojson }}{% endfor %}
+    }
+  },
+  "global": {
+    "menu": {
+      "entities": {
+        "{{ entity_camel }}": {{ entity | tojson }}
+      }
+    }
+  }
+}

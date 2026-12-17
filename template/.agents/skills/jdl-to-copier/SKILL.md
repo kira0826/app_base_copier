@@ -20,7 +20,7 @@ Each entity of a generated project is one YAML file, validated by `references/en
    - Input is JDL: in a scratch directory (never inside a JHipster project's working tree), copy a `.yo-rc.json` and the `.jdl`, then run `<jhipster-project>/node_modules/.bin/jhipster jdl model.jdl --json-only --skip-install --force --no-insight`. Details: `references/jdl-jhipster-9.4.md`.
    - No Node available: convert by hand following `references/type-mapping.md` and the schema, and add "converted by hand, not by the JHipster parser" to the report.
 2. **Convert** (with `jsonschema`, so the output is checked against the contract):
-   `uv run --no-project --with jsonschema python3 <skill>/scripts/jhipster_json_to_yaml.py --input <dir with json> --output <out dir> --template <ABSOLUTE path or URL of app_base_copier/entity> --project <project dir>`
+   `uv run --no-project --with jsonschema python3 <skill>/scripts/jhipster_json_to_yaml.py --input <dir with json> --output <out dir> --template <ABSOLUTE path or URL of the app_base_copier repository root> --project <project dir>`
    Without `uv`: `pip install jsonschema` first. If the report says `Schema validation: SKIPPED`, the YAML is not checked yet: fix that before step 4.
    The script maps types and validations, applies this template's annotations, orders entities so relationship targets come first, validates against the schema (when `jsonschema` is installed) and writes `REPORT.md`. Exit code `2` means at least one blocker.
 3. **Resolve blockers with the model's owner.** Do not pick an option for them. Typical: relationship to built-in `User`, relationship to a Banner entity, `@PrimaryKey` outside `@Banner`, `embedded`, cycles.

@@ -1,0 +1,116 @@
+import axios from 'axios';
+import { createAsyncThunk, isFulfilled, isPending, isRejected } from '@reduxjs/toolkit';
+
+import { cleanEntity } from 'app/shared/util/entity-utils';
+import { EntityState, IQueryParams, createEntitySlice, serializeAxiosError } from 'app/shared/reducers/reducer.utils';
+import { I{{ entity }}, defaultValue } from './{{ entity_kebab }}.model';
+
+const initialState: EntityState<I{{ entity }}> = {
+  loading: false,
+  errorMessage: null,
+  entities: [],
+  entity: defaultValue,
+  updating: false,
+  totalItems: 0,
+  updateSuccess: false,
+};
+
+const apiUrl = 'api/{{ entity_plural }}';
+
+// Actions
+
+export const getEntities = createAsyncThunk(
+  '{{ entity_camel }}/fetch_entity_list',
+  async ({ page, size, sort }: IQueryParams) => {
+    const query = [page !== undefined ? `page=${page}` : '', size ? `size=${size}` : '', sort ? `sort=${sort}` : '']
+      .filter(Boolean)
+      .join('&');
+    return axios.get<I{{ entity }}[]>(`${apiUrl}${query ? `?${query}` : ''}`);
+  },
+  { serializeError: serializeAxiosError },
+);
+
+export const getEntity = createAsyncThunk(
+  '{{ entity_camel }}/fetch_entity',
+  async (id: string | number) => axios.get<I{{ entity }}>(`${apiUrl}/${id}`),
+  { serializeError: serializeAxiosError },
+);
+
+export const createEntity = createAsyncThunk(
+  '{{ entity_camel }}/create_entity',
+  async (entity: I{{ entity }}) => axios.post<I{{ entity }}>(apiUrl, cleanEntity(entity)),
+  { serializeError: serializeAxiosError },
+);
+
+export const updateEntity = createAsyncThunk(
+  '{{ entity_camel }}/update_entity',
+  async (entity: I{{ entity }}) => axios.put<I{{ entity }}>(`${apiUrl}/${entity.id}`, cleanEntity(entity)),
+  { serializeError: serializeAxiosError },
+);
+
+export const partialUpdateEntity = createAsyncThunk(
+  '{{ entity_camel }}/partial_update_entity',
+  async (entity: I{{ entity }}) => axios.patch<I{{ entity }}>(`${apiUrl}/${entity.id}`, cleanEntity(entity)),
+  { serializeError: serializeAxiosError },
+);
+
+export const deleteEntity = createAsyncThunk(
+  '{{ entity_camel }}/delete_entity',
+  async (id: string | number) => axios.delete<I{{ entity }}>(`${apiUrl}/${id}`),
+  { serializeError: serializeAxiosError },
+);
+
+// Slice
+
+export const {{ entity }}Slice = createEntitySlice({
+  name: '{{ entity_camel }}',
+  initialState,
+  extraReducers(builder) {
+    builder
+      .addCase(getEntity.fulfilled, (state, action) => {
+        state.loading = false;
+        state.entity = action.payload.data;
+      })
+      .addCase(deleteEntity.fulfilled, state => {
+        state.updating = false;
+        state.updateSuccess = true;
+        state.entity = {};
+      })
+      .addMatcher(isFulfilled(getEntities), (state, action) => {
+        const { data, headers } = action.payload;
+        const total = parseInt(headers['x-total-count'], 10);
+        state.loading = false;
+        state.entities = data;
+        state.totalItems = Number.isNaN(total) ? data.length : total;
+      })
+      .addMatcher(isFulfilled(createEntity, updateEntity, partialUpdateEntity), (state, action) => {
+        state.updating = false;
+        state.loading = false;
+        state.updateSuccess = true;
+        state.entity = action.payload.data;
+      })
+      .addMatcher(isPending(getEntities, getEntity), state => {
+        state.errorMessage = null;
+        state.updateSuccess = false;
+        state.loading = true;
+      })
+      .addMatcher(isPending(createEntity, updateEntity, partialUpdateEntity, deleteEntity), state => {
+        state.errorMessage = null;
+        state.updateSuccess = false;
+        state.updating = true;
+      })
+      .addMatcher(isRejected(getEntities, getEntity, createEntity, updateEntity, partialUpdateEntity, deleteEntity), (state, action) => {
+        state.loading = false;
+        state.updating = false;
+        state.updateSuccess = false;
+        state.errorMessage = action.error.message ?? null;
+      });
+  },
+});
+
+export const { reset } = {{ entity }}Slice.actions;
+
+/** The slice is registered by app/entities/registry.ts, so IRootState does not name it. */
+export const select{{ entity }}State = (state: object) => (state as Record<string, EntityState<I{{ entity }}>>).{{ entity_camel }};
+
+export default {{ entity }}Slice.reducer;

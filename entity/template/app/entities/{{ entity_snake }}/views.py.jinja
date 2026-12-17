@@ -1,0 +1,91 @@
+{%- set guard = ('HasAnyAuthority(' ~ (authorities | map('tojson') | join(', ')) ~ ')') if authorities else 'IsAuthenticatedPrincipal' -%}
+"""REST resource of {{ entity }}: same contract as JHipster's {{ entity }}Resource (/api/{{ entity_plural }})."""
+
+from typing import Any
+
+from django.shortcuts import get_object_or_404
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from app.core.errors.alerts import alert_headers
+from app.core.errors.exceptions import BadRequestAlertError
+{%- if pagination == 'pagination' %}
+from app.core.pagination import page_request, pagination_headers
+{%- else %}
+from app.core.pagination import sort_order
+{%- endif %}
+from app.core.security.drf import {{ 'HasAnyAuthority' if authorities else 'IsAuthenticatedPrincipal' }}
+from app.entities.{{ entity_snake }} import services
+from app.entities.{{ entity_snake }}.serializers import JSON_TO_MODEL, {{ entity }}Serializer
+
+ENTITY_NAME = "{{ entity_camel }}"
+RESOURCE_PATH = "/api/{{ entity_plural }}"
+PERMISSIONS = [{{ guard }}]
+
+
+def _body(request: Request) -> dict[str, Any]:
+    if not isinstance(request.data, dict):
+        raise BadRequestAlertError("Invalid body", ENTITY_NAME, "invalidbody")
+    return request.data
+
+
+class {{ entity }}ListView(APIView):
+    permission_classes = PERMISSIONS
+    object_name = ENTITY_NAME
+
+    def get(self, request: Request) -> Response:
+{%- if pagination == 'pagination' %}
+        page = page_request(request, JSON_TO_MODEL)
+        queryset = services.queryset()
+        total = queryset.count()
+        items = queryset.order_by(*page.order_by)[page.offset : page.offset + page.size]
+        return Response({{ entity }}Serializer(items, many=True).data, headers=pagination_headers(request, page, total))
+{%- else %}
+        items = services.queryset().order_by(*sort_order(request, JSON_TO_MODEL))
+        return Response({{ entity }}Serializer(items, many=True).data)
+{%- endif %}
+
+    def post(self, request: Request) -> Response:
+        if _body(request).get("id") is not None:
+            raise BadRequestAlertError("A new {{ entity_camel }} cannot already have an ID", ENTITY_NAME, "idexists")
+        serializer = {{ entity }}Serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        instance = services.create(serializer.validated_data)
+        headers = alert_headers("created", ENTITY_NAME, str(instance.pk))
+        headers["Location"] = f"{RESOURCE_PATH}/{instance.pk}"
+        return Response({{ entity }}Serializer(instance).data, status=201, headers=headers)
+
+
+class {{ entity }}DetailView(APIView):
+    permission_classes = PERMISSIONS
+    object_name = ENTITY_NAME
+
+    def get(self, request: Request, pk: int) -> Response:
+        return Response({{ entity }}Serializer(get_object_or_404(services.queryset(), pk=pk)).data)
+
+    def put(self, request: Request, pk: int) -> Response:
+        return self._update(request, pk, partial=False)
+
+    def patch(self, request: Request, pk: int) -> Response:
+        return self._update(request, pk, partial=True)
+
+    def delete(self, request: Request, pk: int) -> Response:
+        instance = services.queryset().filter(pk=pk).first()
+        if instance is not None:
+            services.delete(instance)
+        return Response(status=204, headers=alert_headers("deleted", ENTITY_NAME, str(pk)))
+
+    def _update(self, request: Request, pk: int, *, partial: bool) -> Response:
+        body_id = _body(request).get("id")
+        if body_id is None:
+            raise BadRequestAlertError("Invalid id", ENTITY_NAME, "idnull")
+        if str(body_id) != str(pk):
+            raise BadRequestAlertError("Invalid ID", ENTITY_NAME, "idinvalid")
+        instance = services.queryset().filter(pk=pk).first()
+        if instance is None:
+            raise BadRequestAlertError("Entity not found", ENTITY_NAME, "idnotfound")
+        serializer = {{ entity }}Serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        instance = services.update(instance, serializer.validated_data, replace=not partial)
+        return Response({{ entity }}Serializer(instance).data, headers=alert_headers("updated", ENTITY_NAME, str(pk)))

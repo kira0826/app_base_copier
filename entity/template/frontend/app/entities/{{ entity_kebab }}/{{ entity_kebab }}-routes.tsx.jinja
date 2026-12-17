@@ -1,0 +1,21 @@
+import { Route } from 'react-router';
+
+import ErrorBoundaryRoutes from 'app/shared/error/error-boundary-routes';
+import {{ entity }} from './{{ entity_kebab }}';
+import {{ entity }}Detail from './{{ entity_kebab }}-detail';
+import {{ entity }}Update from './{{ entity_kebab }}-update';
+import {{ entity }}DeleteDialog from './{{ entity_kebab }}-delete-dialog';
+
+const {{ entity }}Routes = () => (
+  <ErrorBoundaryRoutes>
+    <Route index element={<{{ entity }} />} />
+    <Route path="new" element={<{{ entity }}Update />} />
+    <Route path=":id">
+      <Route index element={<{{ entity }}Detail />} />
+      <Route path="edit" element={<{{ entity }}Update />} />
+      <Route path="delete" element={<{{ entity }}DeleteDialog />} />
+    </Route>
+  </ErrorBoundaryRoutes>
+);
+
+export default {{ entity }}Routes;

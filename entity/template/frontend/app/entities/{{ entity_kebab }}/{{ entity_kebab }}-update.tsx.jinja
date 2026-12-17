@@ -1,0 +1,157 @@
+{%- set numeric = ['Integer', 'Long', 'BigDecimal'] -%}
+{%- set has_instant = field_specs | selectattr('type', 'eq', 'Instant') | list -%}
+{%- set has_bool = field_specs | selectattr('type', 'eq', 'Boolean') | list -%}
+import { useEffect } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { Translate, translate } from 'react-jhipster';
+import { Path, RegisterOptions, useForm } from 'react-hook-form';
+{%- if has_instant %}
+import dayjs from 'dayjs';
+{%- endif %}
+import { Box, Button, {% if has_bool %}Checkbox, FormControlLabel, {% endif %}Paper, Stack, TextField, Typography } from '@mui/material';
+
+import { useAppDispatch, useAppSelector } from 'app/config/store';
+{%- if has_instant %}
+import { convertDateTimeFromServer } from 'app/shared/util/date-utils';
+{%- endif %}
+import { I{{ entity }}, defaultValue } from './{{ entity_kebab }}.model';
+import { createEntity, getEntity, reset, select{{ entity }}State, updateEntity } from './{{ entity_kebab }}.reducer';
+
+const styles = { heading: { mb: 2 }, card: { p: 2, mb: 2 } } as const;
+
+/** slotProps for a TextField: the same data-cy as the JHipster form, and a shrunk label for date inputs. */
+const inputSlots = (name: string, shrink = false) => ({
+  htmlInput: { 'data-cy': name },
+  ...(shrink ? { inputLabel: { shrink: true } } : {}),
+});
+{%- if has_bool %}
+
+const checkboxSlots = (name: string) => ({ input: { 'data-cy': name } as Record<string, string> });
+{%- endif %}
+
+const nullable = (value: unknown) => (value === '' || value === undefined ? null : value);
+
+/** Server JSON -> form values. */
+const toForm = (entity: I{{ entity }}): I{{ entity }} => ({
+  ...entity,
+{%- for f in field_specs if f.type == 'Instant' %}
+  {{ f.name }}: convertDateTimeFromServer(entity.{{ f.name }}),
+{%- endfor %}
+});
+
+/** Form values -> server JSON (empty inputs become null, numbers are numbers, instants are ISO 8601). */
+const fromForm = (values: I{{ entity }}): I{{ entity }} => ({
+  ...values,
+{%- for f in field_specs %}
+{%- if f.type in numeric %}
+  {{ f.name }}: nullable(values.{{ f.name }}) === null ? null : Number(values.{{ f.name }}),
+{%- elif f.type == 'Instant' %}
+  {{ f.name }}: values.{{ f.name }} ? dayjs(values.{{ f.name }}).toISOString() : null,
+{%- elif f.type in ['String', 'LocalDate'] %}
+  {{ f.name }}: nullable(values.{{ f.name }}) as string | null,
+{%- endif %}
+{%- endfor %}
+});
+
+export const {{ entity }}Update = () => {
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const { id } = useParams<'id'>();
+  const isNew = id === undefined;
+
+  const { entity, loading, updating, updateSuccess } = useAppSelector(select{{ entity }}State);
+  const {
+    register,
+    handleSubmit,
+    reset: resetForm,
+    formState: { errors },
+  } = useForm<I{{ entity }}>({ defaultValues: defaultValue });
+
+  const bind = (name: Path<I{{ entity }}>, rules?: RegisterOptions<I{{ entity }}>) => {
+    const { ref, ...rest } = register(name, rules);
+    return { ...rest, inputRef: ref };
+  };
+
+  useEffect(() => {
+    if (isNew) {
+      dispatch(reset());
+    } else {
+      dispatch(getEntity(id));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isNew && entity.id !== undefined) {
+      resetForm(toForm(entity));
+    }
+  }, [entity]);
+
+  useEffect(() => {
+    if (updateSuccess) {
+      navigate('/{{ entity_kebab }}');
+    }
+  }, [updateSuccess]);
+
+  const saveEntity = (values: I{{ entity }}) => {
+    const payload = { ...(isNew ? {} : entity), ...fromForm(values) };
+    dispatch(isNew ? createEntity(payload) : updateEntity(payload));
+  };
+
+  return (
+    <Box>
+      <Typography variant="h5" component="h2" id="baseApp.{{ entity_camel }}.home.createOrEditLabel" data-cy="{{ entity }}CreateUpdateHeading" sx={styles.heading}>
+        <Translate contentKey="baseApp.{{ entity_camel }}.home.createOrEditLabel">Create or edit a {{ entity }}</Translate>
+      </Typography>
+      {loading ? (
+        <Typography>Loading...</Typography>
+      ) : (
+        <Paper variant="outlined" sx={styles.card} component="form" onSubmit={handleSubmit(saveEntity)} noValidate>
+          <Stack spacing={2}>
+            {!isNew && <TextField label={translate('global.field.id')} value={entity.id ?? ''} disabled id="{{ entity_kebab }}-id" />}
+{%- for f in field_specs %}
+{%- set rules = [] %}
+{%- if f.required %}{% set _ = rules.append("required: translate('entity.validation.required')") %}{% endif %}
+{%- if f.minlength is not none %}{% set _ = rules.append("minLength: { value: " ~ f.minlength ~ ", message: translate('entity.validation.minlength', { min: " ~ f.minlength ~ " }) }") %}{% endif %}
+{%- if f.maxlength is not none %}{% set _ = rules.append("maxLength: { value: " ~ f.maxlength ~ ", message: translate('entity.validation.maxlength', { max: " ~ f.maxlength ~ " }) }") %}{% endif %}
+{%- if f.min is not none %}{% set _ = rules.append("min: { value: " ~ f.min ~ ", message: translate('entity.validation.min', { min: " ~ f.min ~ " }) }") %}{% endif %}
+{%- if f.max is not none %}{% set _ = rules.append("max: { value: " ~ f.max ~ ", message: translate('entity.validation.max', { max: " ~ f.max ~ " }) }") %}{% endif %}
+{%- if f.type == 'Boolean' %}
+            <FormControlLabel
+              label={translate('baseApp.{{ entity_camel }}.{{ f.name }}')}
+              control={<Checkbox id="{{ entity_kebab }}-{{ f.name }}" {...bind('{{ f.name }}')} slotProps={checkboxSlots('{{ f.name }}')} />}
+            />
+{%- else %}
+            <TextField
+              id="{{ entity_kebab }}-{{ f.name }}"
+              label={translate('baseApp.{{ entity_camel }}.{{ f.name }}')}
+{%- if f.type in numeric %}
+              type="number"
+{%- elif f.type == 'LocalDate' %}
+              type="date"
+{%- elif f.type == 'Instant' %}
+              type="datetime-local"
+{%- endif %}
+              required={{ '{' }}{{ f.required | lower }}{{ '}' }}
+              error={!!errors.{{ f.name }}}
+              helperText={errors.{{ f.name }}?.message}
+              slotProps={inputSlots('{{ f.name }}'{% if f.type in ['LocalDate', 'Instant'] %}, true{% endif %})}
+              {...bind('{{ f.name }}'{% if rules %}, { {{ rules | join(', ') }} }{% endif %})}
+            />
+{%- endif %}
+{%- endfor %}
+          </Stack>
+          <Stack direction="row" spacing={1} sx={styles.heading}>
+            <Button component={Link} to="/{{ entity_kebab }}" variant="outlined" id="cancel-save" data-cy="entityCreateCancelButton">
+              <Translate contentKey="entity.action.back">Back</Translate>
+            </Button>
+            <Button type="submit" variant="contained" id="save-entity" data-cy="entityCreateSaveButton" disabled={updating}>
+              <Translate contentKey="entity.action.save">Save</Translate>
+            </Button>
+          </Stack>
+        </Paper>
+      )}
+    </Box>
+  );
+};
+
+export default {{ entity }}Update;

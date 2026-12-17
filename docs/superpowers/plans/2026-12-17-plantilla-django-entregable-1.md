@@ -441,7 +441,7 @@ uv run uvicorn config.asgi:application --port 8080
     activo Boolean
     fechaIngreso LocalDate
   }
-  pagination Estudiante with pagination
+  paginate Estudiante with pagination
   ```
   Seguir `jdl-to-copier` (JSON con el JHipster de `app_base_jh` en un directorio scratch, luego el script) y guardar el resultado como `examples/estudiante.yml`. El reporte debe salir sin bloqueos.
 - [ ] **Step 4: Implementar la subplantilla.** La prueba generada `test_estudiante_api.py` cubre: crear (201 y cabeceras de alerta), listar paginado (`X-Total-Count`, `Link`), obtener, `PUT` con `id` distinto (400 `idinvalid`), validación (`nombre` faltante → `fieldErrors[0].message == "NotNull"`), borrar (204), y sin sesión → 401.

@@ -16,7 +16,7 @@ ls .jhipster/                                  # one <Entity>.json per entity
 
 `npx generator-jhipster@9.4.0 jdl ...` works too when no project with `node_modules` is at hand (needs network). Without Node at all, convert by hand with the tables below and say so in the report.
 
-`paginate X with pagination` still works in 9.4 but prints `The paginate option is deprecated, please use pagination instead.` Both produce `"pagination": "pagination"`.
+Write `paginate X with pagination` (or `with infinite-scroll`). In 9.4.0 a statement starting with `pagination` is a **parse error** ("but found: 'pagination'"), even though `paginate` prints `The paginate option is deprecated, please use pagination instead.` The JSON field is `"pagination": "pagination"`.
 
 ## Grammar subset that matters
 
@@ -34,7 +34,7 @@ enum EstadoEstudiante { ACTIVO, INACTIVO }
 relationship ManyToOne { Estudiante{programa(nombre) required} to Programa }
 relationship OneToMany { Programa{estudiantes} to Estudiante{programa} }
 relationship ManyToOne { Solicitud{owner} to User with builtInEntity }
-pagination Estudiante with pagination    // or infinite-scroll
+paginate Estudiante with pagination      // or infinite-scroll ("pagination X" does not parse in 9.4.0)
 filter Estudiante                        // -> "jpaMetamodelFiltering": true
 readOnly Programa
 dto * with mapstruct

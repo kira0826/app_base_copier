@@ -1,0 +1,134 @@
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import copier
+import jsonschema
+import pytest
+import yaml
+from copier.errors import CopierError
+
+REPO = Path(__file__).resolve().parent.parent
+SCHEMA = REPO / "template/.agents/skills/jdl-to-copier/references/entity-yaml.schema.json"
+EXAMPLE = REPO / "examples/estudiante.yml"
+PROGRAMA: dict[str, Any] = {
+    "schema_version": 1,
+    "entity": "Programa",
+    "pagination": "no",
+    "fields": [{"name": "nombre", "type": "String", "validations": {"required": True, "maxlength": 80}}],
+}
+IGNORE = shutil.ignore_patterns(".git", ".venv", "node_modules", "__pycache__", ".superpowers", "build", ".pytest_cache")
+
+
+def _git(cwd: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True)
+
+
+def _commit_all(cwd: Path, message: str) -> None:
+    _git(cwd, "add", "-A")
+    _git(cwd, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", message)
+
+
+@pytest.fixture(scope="module")
+def template_repo(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Committed copy of the working tree: Copier records _commit only for a git repository root."""
+    repo = tmp_path_factory.mktemp("tpl") / "app_base_copier"
+    shutil.copytree(REPO, repo, ignore=IGNORE, symlinks=True)
+    _git(repo, "init", "-q")
+    _commit_all(repo, "template")
+    return repo
+
+
+@pytest.fixture
+def project(template_repo: Path, tmp_path: Path) -> Path:
+    dest = tmp_path / "project"
+    copier.run_copy(str(template_repo), dest, data={"project_name": "Base", "app_path": "/app_path"},
+                    defaults=True, unsafe=True, quiet=True)
+    _git(dest, "init", "-q")
+    _commit_all(dest, "project")
+    return dest
+
+
+def _entity(template_repo: Path, project: Path, data: dict[str, Any]) -> None:
+    copier.run_copy(str(template_repo), project, data=data, defaults=True, unsafe=True, quiet=True, overwrite=True)
+
+
+def _example() -> dict[str, Any]:
+    data: dict[str, Any] = yaml.safe_load(EXAMPLE.read_text(encoding="utf-8"))
+    return data
+
+
+def test_example_matches_skill_schema() -> None:
+    jsonschema.validate(_example(), json.loads(SCHEMA.read_text(encoding="utf-8")))
+
+
+def test_entity_files_created(template_repo: Path, project: Path) -> None:
+    _entity(template_repo, project, _example())
+    for path in (
+        "app/entities/estudiante/models.py",
+        "app/entities/estudiante/migrations/0001_initial.py",
+        "frontend/app/entities/estudiante/index.ts",
+        "tests/entities/test_estudiante_api.py",
+        ".copier-answers.entity-estudiante.yml",
+    ):
+        assert (project / path).is_file(), path
+    answers = yaml.safe_load((project / ".copier-answers.entity-estudiante.yml").read_text(encoding="utf-8"))
+    assert answers["entity"] == "Estudiante"
+    assert answers["fields"][0]["name"] == "nombre"
+    project_answers = yaml.safe_load((project / ".copier-answers.yml").read_text(encoding="utf-8"))
+    assert project_answers["project_name"] == "Base"
+
+
+def test_out_of_scope_options_rejected(template_repo: Path, project: Path) -> None:
+    data = {**_example(), "relationships": [{"kind": "many-to-one", "name": "programa", "target": "Programa"}]}
+    jsonschema.validate(data, json.loads(SCHEMA.read_text(encoding="utf-8")))
+    with pytest.raises((CopierError, ValueError)):
+        _entity(template_repo, project, data)
+    assert not (project / "app/entities/estudiante").exists()
+
+
+def test_unsupported_type_rejected(template_repo: Path, project: Path) -> None:
+    data = {**_example(), "fields": [{"name": "foto", "type": "ImageBlob"}]}
+    with pytest.raises((CopierError, ValueError)):
+        _entity(template_repo, project, data)
+
+
+def test_regenerating_one_entity_keeps_others(template_repo: Path, project: Path) -> None:
+    _entity(template_repo, project, _example())
+    _entity(template_repo, project, PROGRAMA)
+    _commit_all(project, "entities")
+    programa_before = {p: p.read_bytes() for p in (project / "app/entities/programa").rglob("*.py")}
+    (template_repo / "entity/template/app/entities/{{ entity_snake }}/services.py.jinja").write_text(
+        (template_repo / "entity/template/app/entities/{{ entity_snake }}/services.py.jinja").read_text() + "# v2\n"
+    )
+    _commit_all(template_repo, "v2")
+
+    copier.run_update(project, answers_file=".copier-answers.entity-estudiante.yml", defaults=True, unsafe=True,
+                      quiet=True, overwrite=True)
+
+    assert (project / "app/entities/estudiante/services.py").read_text().endswith("# v2\n")
+    assert {p: p.read_bytes() for p in (project / "app/entities/programa").rglob("*.py")} == programa_before
+
+
+def test_backend_only_project_gets_no_entity_ui(template_repo: Path, tmp_path: Path) -> None:
+    dest = tmp_path / "api"
+    copier.run_copy(str(template_repo), dest, data={"project_name": "Api", "app_path": "/api_path", "profile": "backend"},
+                    defaults=True, unsafe=True, quiet=True)
+    _entity(template_repo, dest, _example())
+    assert (dest / "app/entities/estudiante/views.py").is_file()
+    assert (dest / "tests/entities/test_estudiante_api.py").is_file()
+    # The project-level backend profile (no frontend/ at all) is plan 2; the entity already skips its UI.
+    assert not (dest / "frontend/app/entities/estudiante").exists()
+    assert not (dest / "frontend/i18n/es/estudiante.json").exists()
+    assert not (dest / "tests/e2e/entities").exists()
+
+
+def test_format_script_is_a_noop_without_tools(template_repo: Path, project: Path) -> None:
+    _entity(template_repo, project, _example())
+    result = subprocess.run(["sh", "scripts/format_entity.sh", "estudiante", "estudiante", "estudiante"],
+                            cwd=project, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

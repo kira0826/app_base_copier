@@ -1,0 +1,140 @@
+{%- macro sample(f) -%}
+{%- if f.type == 'String' -%}"{{ 'x' * ([[f.minlength or 0, 3] | max, f.maxlength or 255] | min) }}"
+{%- elif f.type in ['Integer', 'Long'] -%}{{ f.min if f.min is not none else (f.max if f.max is not none else 1) }}
+{%- elif f.type == 'BigDecimal' -%}{{ f.min if f.min is not none else (f.max if f.max is not none else 10.5) }}
+{%- elif f.type == 'Boolean' -%}True
+{%- elif f.type == 'LocalDate' -%}"2024-01-31"
+{%- elif f.type == 'Instant' -%}"2024-01-31T10:00:00Z"
+{%- endif -%}
+{%- endmacro -%}
+{%- set required = field_specs | selectattr('required') | list -%}
+"""Generated API tests of {{ entity }} (same contract as the JHipster {{ entity }}ResourceIT, sampled)."""
+
+from typing import Any
+
+import pytest
+from django.test import Client
+
+from config.project import APP_NAME, APP_PATH
+from tests.support import login_session
+
+URL = f"{APP_PATH}/api/{{ entity_plural }}"
+AUTHORITIES = frozenset({{ (authorities or ['ROLE_USER']) | list | tojson }})
+VALID: dict[str, Any] = {
+{%- for f in field_specs %}
+    "{{ f.name }}": {{ sample(f) }},
+{%- endfor %}
+}
+
+
+@pytest.fixture
+def api(client: Client) -> Client:
+    login_session(client, "admin", authorities=AUTHORITIES)
+    return client
+
+
+def _create(api: Client) -> dict[str, Any]:
+    response = api.post(URL, VALID, content_type="application/json")
+    assert response.status_code == 201, response.content
+    body: dict[str, Any] = response.json()
+    return body
+
+
+@pytest.mark.django_db
+def test_create_returns_201_with_alert_headers(api: Client) -> None:
+    response = api.post(URL, VALID, content_type="application/json")
+    assert response.status_code == 201
+    body = response.json()
+    assert body["id"] is not None
+    assert response["Location"] == f"/api/{{ entity_plural }}/{body['id']}"
+    assert response[f"X-{APP_NAME}-alert"] == f"{APP_NAME}.{{ entity_camel }}.created"
+    assert response[f"X-{APP_NAME}-params"] == str(body["id"])
+    for name in VALID:
+        assert name in body
+
+
+@pytest.mark.django_db
+def test_create_with_id_is_rejected(api: Client) -> None:
+    response = api.post(URL, {**VALID, "id": 1}, content_type="application/json")
+    assert response.status_code == 400
+    assert response[f"X-{APP_NAME}-error"] == "error.idexists"
+
+
+@pytest.mark.django_db
+def test_list(api: Client) -> None:
+    for _ in range(3):
+        _create(api)
+{%- if pagination == 'pagination' %}
+    response = api.get(URL, {"page": 0, "size": 2, "sort": "id,asc"})
+    assert response.status_code == 200
+    assert len(response.json()) == 2
+    assert response["X-Total-Count"] == "3"
+    assert 'rel="next"' in response["Link"]
+    assert 'rel="last"' in response["Link"]
+{%- else %}
+    response = api.get(URL)
+    assert response.status_code == 200
+    assert len(response.json()) == 3
+{%- endif %}
+
+
+@pytest.mark.django_db
+def test_get_and_not_found(api: Client) -> None:
+    created = _create(api)
+    assert api.get(f"{URL}/{created['id']}").json()["id"] == created["id"]
+    missing = api.get(f"{URL}/999999999")
+    assert missing.status_code == 404
+    assert missing.json()["message"] == "error.http.404"
+
+
+@pytest.mark.django_db
+def test_put(api: Client) -> None:
+    created = _create(api)
+    url = f"{URL}/{created['id']}"
+    response = api.put(url, {**VALID, "id": created["id"]}, content_type="application/json")
+    assert response.status_code == 200
+    assert response[f"X-{APP_NAME}-alert"] == f"{APP_NAME}.{{ entity_camel }}.updated"
+    other = api.put(url, {**VALID, "id": created["id"] + 1}, content_type="application/json")
+    assert other.status_code == 400
+    assert other.json()["message"] == "error.idinvalid"
+    no_id = api.put(url, VALID, content_type="application/json")
+    assert no_id.json()["message"] == "error.idnull"
+    missing = api.put(f"{URL}/999999999", {**VALID, "id": 999999999}, content_type="application/json")
+    assert missing.json()["message"] == "error.idnotfound"
+
+
+@pytest.mark.django_db
+def test_patch_is_partial(api: Client) -> None:
+    created = _create(api)
+    response = api.patch(f"{URL}/{created['id']}", {"id": created["id"]}, content_type="application/json")
+    assert response.status_code == 200
+    assert response.json() == created
+{%- if required %}
+
+
+@pytest.mark.django_db
+def test_required_field_is_validated(api: Client) -> None:
+    body = {k: v for k, v in VALID.items() if k != "{{ required[0].name }}"}
+    response = api.post(URL, body, content_type="application/json")
+    assert response.status_code == 400
+    assert response.json()["fieldErrors"][0] == {
+        "objectName": "{{ entity_camel }}",
+        "field": "{{ required[0].name }}",
+        "message": "NotNull",
+    }
+{%- endif %}
+
+
+@pytest.mark.django_db
+def test_delete(api: Client) -> None:
+    created = _create(api)
+    response = api.delete(f"{URL}/{created['id']}")
+    assert response.status_code == 204
+    assert response[f"X-{APP_NAME}-alert"] == f"{APP_NAME}.{{ entity_camel }}.deleted"
+    assert api.get(f"{URL}/{created['id']}").status_code == 404
+
+
+@pytest.mark.django_db
+def test_requires_session(client: Client) -> None:
+    assert client.get(URL).status_code == 401
+    assert client.post(URL, VALID, content_type="application/json").status_code == 401

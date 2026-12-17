@@ -1,0 +1,58 @@
+{%- macro sample(f) -%}
+{%- if f.type == 'String' -%}'{{ 'e2e' ~ ('x' * ([([f.minlength or 0, 3] | max) - 3, 0] | max)) }}'
+{%- elif f.type in ['Integer', 'Long', 'BigDecimal'] -%}'{{ f.min if f.min is not none else (f.max if f.max is not none else 1) }}'
+{%- elif f.type == 'LocalDate' -%}'2024-01-31'
+{%- elif f.type == 'Instant' -%}'2024-01-31T10:00'
+{%- endif -%}
+{%- endmacro -%}
+import { test, expect } from '../config/test-fixture';
+import { getCredentials, login } from '../support/commands';
+import environment from '../../../vite/environment';
+
+// Generated CRUD walk through the UI, like JHipster's entity Cypress/Playwright spec.
+test.describe('{{ entity }} e2e', () => {
+  test.beforeEach(async ({ page }) => {
+    const { username, password } = getCredentials();
+    await login(page, username, password);
+  });
+
+  test('create, view, edit and delete a {{ entity }}', async ({ page }) => {
+    await page.goto(`${environment.PATH}/{{ entity_kebab }}`);
+    await expect(page.locator('[data-cy="{{ entity }}Heading"]')).toBeVisible();
+
+    await page.locator('[data-cy="entityCreateButton"]').click();
+    await expect(page.locator('[data-cy="{{ entity }}CreateUpdateHeading"]')).toBeVisible();
+{%- for f in field_specs %}
+{%- if f.type == 'Boolean' %}
+    await page.locator('[data-cy="{{ f.name }}"]').check();
+{%- else %}
+    await page.locator('[data-cy="{{ f.name }}"]').fill({{ sample(f) }});
+{%- endif %}
+{%- endfor %}
+    const created = page.waitForResponse(r => r.url().includes('/api/{{ entity_plural }}') && r.request().method() === 'POST');
+    await page.locator('[data-cy="entityCreateSaveButton"]').click();
+    const body = await (await created).json();
+    expect(body.id).toBeDefined();
+
+    await expect(page).toHaveURL(new RegExp(`${environment.PATH}/{{ entity_kebab }}`));
+    const row = page.locator('[data-cy="entityTableRow"]').filter({ has: page.locator(`a[href$="/{{ entity_kebab }}/${body.id}"]`) });
+    await expect(row).toBeVisible();
+
+    await row.locator('[data-cy="entityDetailsButton"]').click();
+    await expect(page.locator('[data-cy="{{ entity_camel }}DetailsHeading"]')).toBeVisible();
+    await page.locator('[data-cy="entityDetailsBackButton"]').click();
+
+    await row.locator('[data-cy="entityEditButton"]').click();
+    await expect(page.locator('[data-cy="{{ entity }}CreateUpdateHeading"]')).toBeVisible();
+    const updated = page.waitForResponse(r => r.url().includes(`/api/{{ entity_plural }}/${body.id}`) && r.request().method() === 'PUT');
+    await page.locator('[data-cy="entityCreateSaveButton"]').click();
+    expect((await updated).status()).toBe(200);
+
+    await row.locator('[data-cy="entityDeleteButton"]').click();
+    await expect(page.locator('[data-cy="{{ entity_camel }}DeleteDialogHeading"]')).toBeVisible();
+    const deleted = page.waitForResponse(r => r.url().includes(`/api/{{ entity_plural }}/${body.id}`) && r.request().method() === 'DELETE');
+    await page.locator('[data-cy="entityConfirmDeleteButton"]').click();
+    expect((await deleted).status()).toBe(204);
+    await expect(row).toHaveCount(0);
+  });
+});

@@ -39,7 +39,7 @@ def load_tokens(session: SessionBase) -> TokenSet | None:
             id_token=data.get("id_token"),
             expires_at=int(data["expires_at"]),
         )
-    except (InvalidToken, ValueError, KeyError, TypeError):
+    except InvalidToken, ValueError, KeyError, TypeError:
         return None
 
 

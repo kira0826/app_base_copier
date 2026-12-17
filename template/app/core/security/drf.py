@@ -93,4 +93,3 @@ def HasAnyAuthority(*authorities: str) -> type[BasePermission]:  # noqa: N802 (u
 
     _HasAnyAuthority.__name__ = "HasAnyAuthority(" + ",".join(sorted(required)) + ")"
     return _HasAnyAuthority
-

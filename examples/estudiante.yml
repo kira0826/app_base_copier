@@ -1,0 +1,24 @@
+schema_version: 1
+entity: "Estudiante"
+pagination: "pagination"
+fields:
+  - name: "nombre"
+    type: "String"
+    validations:
+      required: true
+      maxlength: 100
+  - name: "codigo"
+    type: "String"
+    validations:
+      required: true
+      minlength: 3
+      maxlength: 9
+  - name: "creditos"
+    type: "Integer"
+    validations:
+      min: 0
+      max: 300
+  - name: "activo"
+    type: "Boolean"
+  - name: "fechaIngreso"
+    type: "LocalDate"
