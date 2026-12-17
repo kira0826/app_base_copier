@@ -4,7 +4,7 @@
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Translate, translate } from 'react-jhipster';
-import { Path, RegisterOptions, useForm } from 'react-hook-form';
+import { {% if has_bool %}Controller, {% endif %}Path, RegisterOptions, useForm } from 'react-hook-form';
 {%- if has_instant %}
 import dayjs from 'dayjs';
 {%- endif %}
@@ -26,6 +26,7 @@ const inputSlots = (name: string, shrink = false) => ({
 });
 {%- if has_bool %}
 
+// A MUI Checkbox with slotProps.input drops the inputRef react-hook-form needs, so checkboxes use a Controller.
 const checkboxSlots = (name: string) => ({ input: { 'data-cy': name } as Record<string, string> });
 {%- endif %}
 
@@ -62,6 +63,9 @@ export const {{ entity }}Update = () => {
   const { entity, loading, updating, updateSuccess } = useAppSelector(select{{ entity }}State);
   const {
     register,
+{%- if has_bool %}
+    control,
+{%- endif %}
     handleSubmit,
     reset: resetForm,
     formState: { errors },
@@ -116,9 +120,24 @@ export const {{ entity }}Update = () => {
 {%- if f.min is not none %}{% set _ = rules.append("min: { value: " ~ f.min ~ ", message: translate('entity.validation.min', { min: " ~ f.min ~ " }) }") %}{% endif %}
 {%- if f.max is not none %}{% set _ = rules.append("max: { value: " ~ f.max ~ ", message: translate('entity.validation.max', { max: " ~ f.max ~ " }) }") %}{% endif %}
 {%- if f.type == 'Boolean' %}
-            <FormControlLabel
-              label={translate('baseApp.{{ entity_camel }}.{{ f.name }}')}
-              control={<Checkbox id="{{ entity_kebab }}-{{ f.name }}" {...bind('{{ f.name }}')} slotProps={checkboxSlots('{{ f.name }}')} />}
+            <Controller
+              name="{{ f.name }}"
+              control={control}
+              render={({ field }) => (
+                <FormControlLabel
+                  label={translate('baseApp.{{ entity_camel }}.{{ f.name }}')}
+                  control={
+                    <Checkbox
+                      id="{{ entity_kebab }}-{{ f.name }}"
+                      name={field.name}
+                      checked={field.value === true}
+                      onChange={(_event, checked) => field.onChange(checked)}
+                      onBlur={field.onBlur}
+                      slotProps={checkboxSlots('{{ f.name }}')}
+                    />
+                  }
+                />
+              )}
             />
 {%- else %}
             <TextField

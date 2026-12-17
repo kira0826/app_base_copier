@@ -1,5 +1,5 @@
 {#- Shared by models.py and migrations/0001_initial.py so both always agree (makemigrations --check). -#}
-{%- macro model_field(f, vp, multiline=False) -%}
+{%- macro model_field(f, vp, multiline=False, comment='') -%}
 {%- set validators = [] -%}
 {%- if f.minlength is not none %}{% set _ = validators.append(vp ~ 'MinLengthValidator(' ~ f.minlength ~ ')') %}{% endif -%}
 {%- if f.min is not none %}{% set _ = validators.append(vp ~ 'MinValueValidator(' ~ f.min ~ ')') %}{% endif -%}
@@ -11,7 +11,7 @@
 {%- if validators %}{% set _ = kw.append('validators=[' ~ validators | join(', ') ~ ']') %}{% endif -%}
 {%- set _ = kw.append('db_column="' ~ f.column ~ '"') -%}
 {%- set django_type = {'String': 'CharField', 'Integer': 'IntegerField', 'Long': 'BigIntegerField', 'BigDecimal': 'DecimalField', 'Boolean': 'BooleanField', 'LocalDate': 'DateField', 'Instant': 'DateTimeField'}[f.type] -%}
-{%- if multiline %}models.{{ django_type }}(
+{%- if multiline %}models.{{ django_type }}({{ comment }}
         {{ kw | join(',\n        ') }},
     )
 {%- else %}models.{{ django_type }}({{ kw | join(', ') }}){% endif %}

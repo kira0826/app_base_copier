@@ -32,6 +32,8 @@ Generated from the `app_base_copier` template, a port of `app_base_jh`. Read `RE
 - Generate one from a YAML answers file (the `jdl-to-copier` skill in `.agents/skills/` converts JHipster JDL to it):
   `uvx copier@9.19.1 copy --trust --defaults --data-file <entity>.yml <template> .`
   where `<template>` is the `_src_path` of `.copier-answers.yml`. The entity keeps its own `.copier-answers.entity-<name>.yml`.
+  Run `uv sync`{% if profile == 'fullstack' %} and `./pnpmw install`{% endif %} first: generation formats the entity with the project's tools. If they were missing, run `sh scripts/format_entity.sh <snake> <kebab> <camelCase>` afterwards.
+- `copier update` needs a clean git tree: keep the new entity YAML outside the project, or commit it first.
 - Update one entity (or the project) to a new template version: `uvx copier@9.19.1 update --trust --defaults --answers-file .copier-answers.entity-<name>.yml` (`.copier-answers.yml` for the project). Commit first: update needs a clean tree.
 - Changing an entity's fields: write the new entity YAML (by hand or again with `jdl-to-copier`; never edit the `.copier-answers.*` files) and run
   `uvx copier@9.19.1 update --trust --defaults --answers-file .copier-answers.entity-<name>.yml --data-file <entity>.yml`,

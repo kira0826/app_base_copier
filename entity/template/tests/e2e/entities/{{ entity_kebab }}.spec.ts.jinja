@@ -33,6 +33,18 @@ test.describe('{{ entity }} e2e', () => {
     await page.locator('[data-cy="entityCreateSaveButton"]').click();
     const body = await (await created).json();
     expect(body.id).toBeDefined();
+    // What the form typed is what the API stored.
+{%- for f in field_specs %}
+{%- if f.type == 'Boolean' %}
+    expect(body.{{ f.name }}).toBe(true);
+{%- elif f.type in ['Integer', 'Long', 'BigDecimal'] %}
+    expect(body.{{ f.name }}).toBe(Number({{ sample(f) }}));
+{%- elif f.type in ['String', 'LocalDate'] %}
+    expect(body.{{ f.name }}).toBe({{ sample(f) }});
+{%- elif f.type == 'Instant' %}
+    expect(body.{{ f.name }}).toBeTruthy();
+{%- endif %}
+{%- endfor %}
 
     await expect(page).toHaveURL(new RegExp(`${environment.PATH}/{{ entity_kebab }}`));
     const row = page.locator('[data-cy="entityTableRow"]').filter({ has: page.locator(`a[href$="/{{ entity_kebab }}/${body.id}"]`) });

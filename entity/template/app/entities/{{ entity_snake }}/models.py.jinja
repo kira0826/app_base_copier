@@ -16,7 +16,7 @@ class {{ entity }}(models.Model):
 {%- if f.doc %}
     # {{ f.doc }}
 {%- endif %}
-    {{ f.snake }} = {{ model_field(f, '', True) }}{% if f.type == 'String' and not f.required %}  # noqa: DJ001 (JSON null like JHipster){% endif %}
+    {{ f.snake }} = {{ model_field(f, '', True, '  # noqa: DJ001 (JSON null like JHipster)' if f.type == 'String' and not f.required else '') }}
 {%- endfor %}
 
     class Meta:

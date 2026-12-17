@@ -20,7 +20,14 @@ class {{ entity }}Serializer(serializers.ModelSerializer[{{ entity }}]):
 {%- if f.type in ['Integer', 'Long'] %}{% if f.min is not none %}{% set _ = kw.append('min_value=' ~ f.min) %}{% endif %}{% if f.max is not none %}{% set _ = kw.append('max_value=' ~ f.max) %}{% endif %}{% endif %}
 {%- if f.type == 'BigDecimal' %}{% if f.min is not none %}{% set _ = kw.append('min_value=Decimal("' ~ f.min ~ '")') %}{% endif %}{% if f.max is not none %}{% set _ = kw.append('max_value=Decimal("' ~ f.max ~ '")') %}{% endif %}{% endif %}
 {%- if f.required %}{% set _ = kw.append('required=True') %}{% else %}{% set _ = kw.append('required=False') %}{% set _ = kw.append('allow_null=True') %}{% if f.type == 'String' %}{% set _ = kw.append('allow_blank=True') %}{% endif %}{% endif %}
-    {{ f.name }} = serializers.{{ drf_type[f.type] }}({{ kw | join(', ') }})
+{%- set line = '    ' ~ f.name ~ ' = serializers.' ~ drf_type[f.type] ~ '(' ~ (kw | join(', ')) ~ ')' %}
+{%- if line | length <= 120 %}
+{{ line }}
+{%- else %}
+    {{ f.name }} = serializers.{{ drf_type[f.type] }}(
+        {{ kw | join(',\n        ') }},
+    )
+{%- endif %}
 {%- endfor %}
 
     class Meta:

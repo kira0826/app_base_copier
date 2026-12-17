@@ -199,3 +199,15 @@ def test_format_script_never_touches_migrations(template_repo: Path, project: Pa
     subprocess.run(["sh", "scripts/format_entity.sh", "estudiante", "estudiante", "estudiante"],
                    cwd=project, check=True, capture_output=True)
     assert migration.read_text(encoding="utf-8") == before
+
+
+def test_every_field_type_passes_ruff(template_repo: Path, project: Path) -> None:
+    """All supported types, required and optional, render lint-clean Python."""
+    types = ["String", "Integer", "Long", "BigDecimal", "Boolean", "LocalDate", "Instant"]
+    fields = [{"name": f"opt{t}", "type": t} for t in types]
+    fields += [{"name": f"req{t}", "type": t, "validations": {"required": True}} for t in types]
+    _entity(template_repo, project, {**PROGRAMA, "fields": fields})
+    ruff = Path(sys.executable).parent / "ruff"
+    result = subprocess.run([str(ruff), "check", "app/entities/programa", "tests/entities"],
+                            cwd=project, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout
