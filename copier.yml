@@ -37,7 +37,8 @@ entity:
   type: str
   help: Entidad a generar (PascalCase). Vacío = proyecto
   default: ""
-  when: "{{ entity != '' }}"
+  # `entity` is undefined until it is answered: without default('') a new project would be asked for it.
+  when: "{{ entity | default('') != '' }}"
   # Reserved: Django/core app labels, and URL prefixes the backend or the SPA already own.
   validator: >-
     {%- if entity and not (entity | regex_search('^[A-Z][A-Za-z0-9]*$')) -%}La entidad va en PascalCase
@@ -49,8 +50,8 @@ entity:
 # ---------------------------------------------------------------- project questions
 project_name:
   type: str
+  # No default: Copier validates defaults before asking, so an empty one aborts the questionnaire.
   help: Nombre visible del proyecto
-  default: ""
   when: "{{ not entity }}"
   validator: >-
     {% if not entity and not project_name.strip() %}El nombre es obligatorio{%
