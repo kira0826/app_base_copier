@@ -29,6 +29,7 @@ dev = [
   "djangorestframework-stubs==3.18.2",
   "import-linter==2.18",
   "pre-commit==4.7.0",
+  "poethepoet==0.49.0",
 ]
 
 [tool.pytest.ini_options]
@@ -60,3 +61,85 @@ ignore_missing_imports = true
 
 [tool.django-stubs]
 django_settings_module = "tests.settings"
+
+# Project commands, the same on Linux, macOS and Windows: `uv run poe` lists them, `uv run poe <task>` runs one.
+[tool.poe.tasks.setup]
+help = "First run: .env, dependencies, containers, database{% if profile == 'fullstack' %} and SPA build{% endif %}"
+sequence = [
+  { cmd = "python scripts/tasks.py env" },
+  { cmd = "uv sync" },
+{%- if profile == 'fullstack' %}
+  { cmd = "./pnpmw install" },
+{%- endif %}
+  { ref = "up" },
+  { ref = "migrate" },
+{%- if profile == 'fullstack' %}
+  { ref = "build" },
+{%- endif %}
+]
+
+[tool.poe.tasks.hooks]
+help = "Install the git hooks (once, after git init)"
+cmd = "pre-commit install"
+
+[tool.poe.tasks.up]
+help = "Start Oracle and Keycloak and wait until they are healthy"
+cmd = "docker compose --project-directory . -f docker/oracle.yml -f docker/keycloak.yml up --wait"
+
+[tool.poe.tasks.down]
+help = "Stop Oracle and Keycloak (keeps the database)"
+cmd = "docker compose --project-directory . -f docker/oracle.yml -f docker/keycloak.yml down"
+{%- if profile == 'fullstack' %}
+
+[tool.poe.tasks.dev]
+help = "Backend and Vite together, both with live reload"
+parallel = ["start", "web"]
+{%- endif %}
+
+[tool.poe.tasks.start]
+help = "Backend with live reload: http://localhost:{{ server_port }}{{ app_path }}"
+cmd = "uvicorn config.asgi:application --port {{ server_port }} --reload --reload-dir app --reload-dir config"
+{%- if profile == 'fullstack' %}
+
+[tool.poe.tasks.web]
+help = "Vite dev server of the SPA (needs the backend)"
+cmd = "./pnpmw start"
+
+[tool.poe.tasks.build]
+help = "Build the SPA that Django serves"
+cmd = "./pnpmw run webapp:build"
+{%- endif %}
+
+[tool.poe.tasks.migrate]
+help = "Apply the database migrations"
+cmd = "python manage.py migrate"
+
+[tool.poe.tasks.makemigrations]
+help = "Create the migrations of an entity: makemigrations <name>"
+cmd = "python manage.py makemigrations"
+
+[tool.poe.tasks.lint]
+help = "Backend static checks: ruff, mypy and import-linter"
+sequence = [{ cmd = "ruff check ." }, { cmd = "mypy app config" }, { cmd = "lint-imports" }]
+
+[tool.poe.tasks.test]
+help = "Backend tests (needs Oracle)"
+cmd = "pytest"
+{%- if profile == 'fullstack' %}
+
+[tool.poe.tasks.test-web]
+help = "SPA checks: ESLint and Vitest"
+cmd = "./pnpmw test"
+
+[tool.poe.tasks.e2e]
+help = "Playwright (needs the containers and the backend running)"
+cmd = "./pnpmw run e2e"
+{%- endif %}
+
+[tool.poe.tasks.entity]
+help = "Generate an entity from its YAML: entity <file.yml>"
+cmd = "python scripts/tasks.py entity"
+
+[tool.poe.tasks.update]
+help = "Bring in template changes (needs a clean git tree)"
+cmd = "uvx copier@9.19.1 update --trust --defaults"

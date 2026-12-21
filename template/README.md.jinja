@@ -15,38 +15,43 @@ problem+json errors{% if usa_banner %} and the Oracle Banner identity tables{% e
 
 ## 1. First run
 
+Requirements: git, [uv](https://docs.astral.sh/uv/), Docker{% if profile == 'fullstack' %}, Node and pnpm (versions in `package.json`){% endif %}.
+On Docker Desktop (Windows, macOS) enable host networking in its settings: the Keycloak container uses it.
+
 ```bash
-cp .env.example .env          # dev values only; adjust ports if they are taken
-uv sync
-uv run pre-commit install
-docker compose --project-directory . -f docker/oracle.yml up --wait
-docker compose --project-directory . -f docker/keycloak.yml up --wait
-uv run python manage.py migrate
-{%- if profile == 'fullstack' %}
-./pnpmw install
-./pnpmw run webapp:build
-{%- endif %}
-uv run uvicorn config.asgi:application --port {{ server_port }}
+uv run poe setup    # .env, dependencies, containers, database{% if profile == 'fullstack' %} and SPA build{% endif %}
+uv run poe {{ 'dev  ' if profile == 'fullstack' else 'start' }}    # the application, with live reload
+uv run poe hooks    # git hooks, once the project is a git repository
 ```
 
 Open `http://localhost:{{ server_port }}{{ app_path }}` and log in with `admin` / `admin` (local Keycloak realm).
+If a port is taken, run `uv run python scripts/tasks.py env`, change it in `.env` and then run `setup`.
+
+## 2. Commands
+
+The same on Linux, macOS and Windows. `uv run poe` lists them all; they are defined in `pyproject.toml`.
+
+| `uv run poe ...`                    | What it does                                                  |
+| ----------------------------------- | ------------------------------------------------------------- |
+| `up` / `down`                       | Start or stop Oracle and Keycloak (`down` keeps the database) |
 {%- if profile == 'fullstack' %}
-For live SPA reloads run `./pnpmw start` next to the server (it proxies the API to port {{ server_port }}).
+| `dev`                               | Backend and Vite together                                     |
+| `start` / `web`                     | Only the backend / only Vite                                  |
+| `build`                             | Build the SPA that Django serves                              |
+{%- else %}
+| `start`                             | The backend                                                   |
 {%- endif %}
-
-## 2. Checks
-
-```bash
-uv run pytest                      # backend tests (Oracle must be up)
-uv run ruff check . && uv run mypy app config && uv run lint-imports
-uv run pre-commit run --all-files  # everything the git hook runs
+| `migrate` / `makemigrations <name>` | Apply / create database migrations                            |
+| `lint`                              | ruff, mypy and import-linter                                  |
+| `test`                              | Backend tests (Oracle must be up)                             |
 {%- if profile == 'fullstack' %}
-./pnpmw test                       # ESLint + Vitest
-./pnpmw run e2e                    # Playwright, with the server and Keycloak running
+| `test-web`                          | ESLint and Vitest                                             |
+| `e2e`                               | Playwright, with the containers and the backend running       |
 {%- endif %}
-```
+| `entity <file.yml>`                 | Generate an entity (on Windows, from Git Bash)                |
+| `update`                            | Bring in template changes (needs a clean git tree)            |
 
-Call the API with a bearer token of the local Keycloak:
+Call the API with a bearer token of the local Keycloak (needs bash and python3):
 
 ```bash
 TOKEN=$(scripts/dev_token.sh admin admin)
@@ -58,6 +63,14 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:{{ server_port }}{{ app_
 Entities are generated from a YAML answers file, one per entity; the `jdl-to-copier` skill
 (`.agents/skills/jdl-to-copier`) turns a JHipster JDL into those files. See `AGENTS.md` for the
 commands to generate, update and migrate an entity, and for the architecture rules.
+
+```bash
+uv run poe entity ../estudiante.yml
+uv run poe migrate
+{%- if profile == 'fullstack' %}
+uv run poe build    # not needed with `dev` or `web`
+{%- endif %}
+```
 
 ## 4. Configuration
 

@@ -15,6 +15,7 @@ Generated from the `app_base_copier` template, a port of `app_base_jh`. Read `RE
 
 ## Running and testing
 
+- `uv run poe` lists the project commands (`setup`, `start`, `test`, `lint`, `entity`, `update`...), the same on every OS. The lines below are what they run.
 - Containers: `docker compose --project-directory . -f docker/oracle.yml up --wait` and the same with `docker/keycloak.yml`{% if profile == 'fullstack' %} (or `./pnpmw run docker:oracle:up` / `docker:keycloak:up`){% endif %}. Ports come from `.env`.
 - Environment: `DJANGO_ENV` defaults to `prod` (strict, every secret required); `.env` sets `DJANGO_ENV=dev` locally and pytest uses `tests/settings.py`.
 - Database: `uv run python manage.py migrate`. Tests use the Oracle test user `test_app` (created by pytest-django).
