@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -32,7 +33,19 @@ SPA_GLOBS = (
 )
 BACKEND_FILES = ("app/core/errors/handler.py", "config/project.py")
 TEXT_SUFFIXES = {"", ".ts", ".tsx", ".js", ".mjs", ".json", ".html", ".scss", ".css", ".txt", ".yaml", ".cmd", ".py", ".webapp", ".svg"}
-ACCOUNT_I18N = ("activate", "password", "register", "reset", "sessions", "settings", "configuration", "logs", "metrics")
+ACCOUNT_I18N = ("activate", "password", "register", "reset", "sessions", "settings", "configuration", "logs", "metrics", "login")
+# Texts of the local-account screens (sign-up, password change): login lives in the identity provider.
+ACCOUNT_KEYS = ("global.form", "global.messages", "error.userexists", "error.emailexists", "entity.validation.patternLogin")
+UNUSED_PACKAGES = {
+    "concurrently",
+    "husky",
+    "identity-obj-proxy",
+    "lint-staged",
+    "react-infinite-scroll-component",
+    "react-transition-group",
+    "uuid",
+    "wait-on",
+}
 
 
 PATTERNS: list[Any] = [
@@ -90,3 +103,24 @@ def test_generated_frontend_has_no_account_i18n(project: Path) -> None:
         if (project / f"frontend/i18n/{lang}/{name}.json").exists()
     ]
     assert not left, left
+
+
+@pytest.mark.parametrize("lang", ["es", "en"])
+def test_generated_frontend_has_no_account_texts(project: Path, lang: str) -> None:
+    texts = json.loads((project / f"frontend/i18n/{lang}/global.json").read_text(encoding="utf-8"))
+
+    def present(key: str) -> bool:
+        node: Any = texts
+        for part in key.split("."):
+            if part not in node:
+                return False
+            node = node[part]
+        return True
+
+    assert [key for key in ACCOUNT_KEYS if present(key)] == []
+    assert set(texts["global"]["menu"]["account"]) == {"logout"}
+
+
+def test_generated_frontend_has_no_unused_packages(project: Path) -> None:
+    package = json.loads((project / "package.json").read_text(encoding="utf-8"))
+    assert UNUSED_PACKAGES & {*package["dependencies"], *package["devDependencies"]} == set()
