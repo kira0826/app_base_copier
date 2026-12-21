@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -22,14 +21,6 @@ def test_default_generation_creates_django_project(generate) -> None:
     exec((project / "config" / "project.py").read_text(encoding="utf-8"), values)  # noqa: S102 (generated file)
     assert values["APP_PATH"] == "/app_path"
     assert values["APP_NAME"] == "baseApp"
-
-
-def test_skill_is_shipped(generate) -> None:
-    project: Path = generate()
-    assert (project / ".agents/skills/jdl-to-copier/SKILL.md").is_file()
-    link = project / ".claude" / "skills"
-    assert link.is_symlink()
-    assert os.readlink(link) == "../.agents/skills"
 
 
 def test_app_name_from_multiword_slug(generate) -> None:

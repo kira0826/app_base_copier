@@ -3,7 +3,7 @@
 # One template, two modes:
 #   - project: copier copy <this repo> <dest>                        -> template/
 #   - entity:  copier copy --data-file estudiante.yml <this repo> <project>  -> entity/template/
-#     (the entity YAML of the jdl-to-copier skill; its `entity` key selects this mode)
+#     (one YAML per entity, format in the project's README.md; its `entity` key selects this mode)
 # Both live behind this root copier.yml because Copier only records `_commit` (needed by
 # `copier update`) when the template path is a git repository root.
 _min_copier_version: "9.19.1"
@@ -115,7 +115,7 @@ reserved_field_names:
      with, yield, id, pk, objects, data, errors, instance, validated_data, initial_data, context, partial, save,
      validate, clean, check, meta]
 
-# One question per key of jdl-to-copier's references/entity-yaml.schema.json (schema_version 1).
+# One question per key of the entity YAML (schema_version 1).
 # Subtemplate v1 scope: String, Integer, Long, BigDecimal, Boolean, LocalDate, Instant;
 # validations required, minlength, maxlength, min, max; pagination "pagination" or "no".
 schema_version:

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import shutil
 import subprocess
 import sys
@@ -8,13 +7,11 @@ from pathlib import Path
 from typing import Any
 
 import copier
-import jsonschema
 import pytest
 import yaml
 from copier.errors import CopierError
 
 REPO = Path(__file__).resolve().parent.parent
-SCHEMA = REPO / "template/.agents/skills/jdl-to-copier/references/entity-yaml.schema.json"
 EXAMPLE = REPO / "examples/estudiante.yml"
 PROGRAMA: dict[str, Any] = {
     "schema_version": 1,
@@ -63,10 +60,6 @@ def _example() -> dict[str, Any]:
     return data
 
 
-def test_example_matches_skill_schema() -> None:
-    jsonschema.validate(_example(), json.loads(SCHEMA.read_text(encoding="utf-8")))
-
-
 def test_entity_files_created(template_repo: Path, project: Path) -> None:
     _entity(template_repo, project, _example())
     for path in (
@@ -86,7 +79,6 @@ def test_entity_files_created(template_repo: Path, project: Path) -> None:
 
 def test_out_of_scope_options_rejected(template_repo: Path, project: Path) -> None:
     data = {**_example(), "relationships": [{"kind": "many-to-one", "name": "programa", "target": "Programa"}]}
-    jsonschema.validate(data, json.loads(SCHEMA.read_text(encoding="utf-8")))
     with pytest.raises((CopierError, ValueError)):
         _entity(template_repo, project, data)
     assert not (project / "app/entities/estudiante").exists()

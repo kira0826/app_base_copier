@@ -15,7 +15,7 @@ export default defineConfig([
     },
   },
   {
-    ignores: ['node_modules/', '.scannerwork/', 'build/', 'node_modules/', '.venv/', '.agents/'],
+    ignores: ['node_modules/', '.scannerwork/', 'build/', 'node_modules/', '.venv/'],
   },
   eslint.configs.recommended,
   {

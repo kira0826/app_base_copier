@@ -15,7 +15,6 @@ template/             lo que recibe cada proyecto nuevo
   vite/               configuración de Vite
   docker/             Oracle y Keycloak locales
   tests/              pytest, y Playwright en tests/e2e/
-  .agents/skills/     skill jdl-to-copier: convierte un JDL de JHipster en YAML de entidades
 entity/template/      lo que se genera por cada entidad: API, migración, pantallas, textos y pruebas
 examples/             entidad de ejemplo (Estudiante)
 scripts/gen.sh        regenera el proyecto de prueba en ../_generated/base

@@ -60,9 +60,31 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:{{ server_port }}{{ app_
 
 ## 3. Entities
 
-Entities are generated from a YAML answers file, one per entity; the `jdl-to-copier` skill
-(`.agents/skills/jdl-to-copier`) turns a JHipster JDL into those files. See `AGENTS.md` for the
-commands to generate, update and migrate an entity, and for the architecture rules.
+Entities are generated from a YAML answers file, one per entity. Keep it outside the project or commit it first:
+
+```yaml
+# estudiante.yml
+schema_version: 1
+entity: Estudiante # PascalCase
+pagination: pagination # or "no", with the quotes
+authorities: # roles that can read and write; without it, any logged-in user can
+  - ROLE_ADMIN
+fields: # names in camelCase
+  - name: nombre
+    type: String
+    validations:
+      required: true
+      maxlength: 100
+  - name: creditos
+    type: Integer
+    validations:
+      min: 0
+      max: 300
+```
+
+- Types: `String`, `Integer`, `Long`, `BigDecimal`, `Boolean`, `LocalDate`, `Instant`.
+- Validations: `required`, `minlength`, `maxlength`, `min`, `max`.
+- Optional: `table` (Oracle table) and, in a field, `column` (Oracle column).
 
 ```bash
 uv run poe entity ../estudiante.yml
@@ -71,6 +93,8 @@ uv run poe migrate
 uv run poe build    # not needed with `dev` or `web`
 {%- endif %}
 ```
+
+See `AGENTS.md` to update an entity or change its fields, and for the architecture rules.
 
 ## 4. Configuration
 

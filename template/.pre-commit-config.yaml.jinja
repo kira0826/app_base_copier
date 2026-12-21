@@ -1,7 +1,5 @@
 # Git hooks: `uv run pre-commit install` once; `uv run pre-commit run --all-files` to check everything.
 # Local hooks run the tools pinned by the project (pyproject.toml, package.json), nothing is downloaded.
-# .agents/ and .claude/ come from the template (copier update), not from this project.
-exclude: ^\.(agents|claude)/
 repos:
   - repo: local
     hooks:

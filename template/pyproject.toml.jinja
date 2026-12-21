@@ -42,7 +42,7 @@ filterwarnings = ["ignore:No directory at:UserWarning"]
 line-length = 120
 target-version = "py314"
 # Migrations are excluded: an applied migration must never be rewritten (lint or format).
-extend-exclude = [".agents", "node_modules", "build", "app/entities/*/migrations"]
+extend-exclude = ["node_modules", "build", "app/entities/*/migrations"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "DJ"]
@@ -53,7 +53,7 @@ select = ["E", "F", "I", "B", "UP", "S", "DJ"]
 [tool.mypy]
 strict = true
 plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
-exclude = ["^\\.agents/", "^tests/"]
+exclude = ["^tests/"]
 
 [[tool.mypy.overrides]]
 module = ["authlib.*"]

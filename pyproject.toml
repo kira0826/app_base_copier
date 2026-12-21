@@ -11,14 +11,13 @@ package = false
 dev = [
   "copier==9.19.1",
   "pytest==9.2.0",
-  "jsonschema==4.25.1",
   "pyyaml==6.0.3",
   "ruff==0.17.7",
   "poethepoet==0.49.0",
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "template/.agents/skills/jdl-to-copier/tests"]
+testpaths = ["tests"]
 markers = ["slow: generates a project and runs its tooling"]
 addopts = "-p no:cacheprovider"
 filterwarnings = ["ignore::copier.errors.DirtyLocalWarning"]
