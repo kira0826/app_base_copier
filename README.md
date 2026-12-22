@@ -38,6 +38,17 @@ Requisitos: git y [uv](https://docs.astral.sh/uv/). Son los mismos en Linux, mac
 
 Cada proyecto generado trae los suyos (`setup`, `dev`, `test`, `entity`, `update`...): están en su `README.md`.
 
+### Tipos de TypeScript en el editor
+
+`template/` no tiene `node_modules` (su `package.json` es una plantilla), y el editor marca errores como
+"Cannot find type definition file for 'node'". Se arreglan enlazando las dependencias del proyecto de prueba:
+
+```bash
+uv run poe gen
+cd ../_generated/base && ./pnpmw install && cd -
+ln -s ../_generated/base/node_modules node_modules   # Windows (cmd): mklink /J node_modules ..\_generated\base\node_modules
+```
+
 ## Crear un proyecto que se pueda actualizar
 
 Créalo desde la URL del repositorio, no desde una carpeta local:
