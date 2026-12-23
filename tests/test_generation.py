@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import importlib.util
 import json
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -81,7 +84,7 @@ def test_interactive_project_creation_asks_only_project_questions(tmp_path: Path
 
     monkeypatch.setattr("copier._main.unsafe_prompt", answer)
     dest = tmp_path / "project"
-    copier.run_copy(str(REPO), dest, unsafe=True, vcs_ref="HEAD", quiet=True)
+    copier.run_copy(str(REPO), dest, unsafe=True, vcs_ref="HEAD", quiet=True, skip_tasks=True)
 
     assert asked == ["project_name", "project_slug", "app_path", "profile", "usa_banner", "server_port"]
     assert yaml.safe_load((dest / ".copier-answers.yml").read_text())["project_name"] == "Portal Guia"
@@ -89,7 +92,8 @@ def test_interactive_project_creation_asks_only_project_questions(tmp_path: Path
 
 def test_project_name_is_required(tmp_path: Path) -> None:
     with pytest.raises((CopierError, ValueError)):
-        copier.run_copy(str(REPO), tmp_path / "project", defaults=True, unsafe=True, vcs_ref="HEAD", quiet=True)
+        copier.run_copy(str(REPO), tmp_path / "project", defaults=True, unsafe=True, vcs_ref="HEAD", quiet=True,
+                        skip_tasks=True)
 
 
 def test_keycloak_login_shows_the_project_name(generate) -> None:
@@ -98,3 +102,31 @@ def test_keycloak_login_shows_the_project_name(generate) -> None:
     assert realm["displayName"] == 'Mi "Portal" <Icesi>'
     assert realm["displayNameHtml"] == '<div class="kc-logo-text"><span>Mi &#34;Portal&#34; &lt;Icesi&gt;</span></div>'
     assert realm["realm"] == "jhipster"  # issuer path shared with app_base_jh and WSO2: unchanged
+
+
+def test_bootstrap_never_fails_the_generation_and_lists_what_is_left(generate, monkeypatch, capsys) -> None:
+    project: Path = generate()
+    spec = importlib.util.spec_from_file_location("project_tasks", project / "scripts" / "tasks.py")
+    tasks = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tasks)
+    real_which = shutil.which
+    # A machine with git and without uv, Node and pnpm.
+    monkeypatch.setattr(tasks.shutil, "which", lambda name: None if name in {"uv", "pnpm"} else real_which(name))
+
+    assert tasks.bootstrap() == 0
+    output = capsys.readouterr().out
+    assert (project / ".env").is_file()
+    assert "install uv" in output
+    assert "install Node and pnpm" in output
+    assert not (project / ".git").exists()  # no hooks without the tools that run them
+
+
+def test_hooks_are_not_installed_into_a_parent_repository(generate, tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    project: Path = generate()
+    result = subprocess.run([sys.executable, "scripts/tasks.py", "hooks"], cwd=project, capture_output=True, text=True,
+                            check=False)
+    assert result.returncode == 0, result.stderr
+    assert "inside another repository" in result.stdout
+    assert not (tmp_path / ".git/hooks/pre-commit").exists()
+    assert not (project / ".git").exists()

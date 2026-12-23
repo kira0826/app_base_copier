@@ -16,7 +16,8 @@ def generate(tmp_path: Path):
     def _generate(**data: Any) -> Path:
         dest = tmp_path / "project"
         answers = {"project_name": "Base", "app_path": "/app_path", **data}
-        copier.run_copy(str(REPO), dest, data=answers, defaults=True, unsafe=True, vcs_ref="HEAD", quiet=True)
+        copier.run_copy(str(REPO), dest, data=answers, defaults=True, unsafe=True, vcs_ref="HEAD", quiet=True,
+                        skip_tasks=True)
         return dest
 
     return _generate

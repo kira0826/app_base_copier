@@ -261,6 +261,11 @@ field_specs:
 
 # ---------------------------------------------------------------- tasks
 _tasks:
+  # After creating a project (never on update): .env, dependencies and git hooks. It runs with Copier's own
+  # Python and no shell, so it is the same on Linux, macOS and Windows. It never fails the generation: what
+  # could not be done is listed with its command. `copier copy --skip-tasks` turns it off.
+  - command: ["{{ _copier_python }}", "scripts/tasks.py", "bootstrap"]
+    when: "{{ not entity and _copier_operation == 'copy' }}"
   # Format the generated entity with the project's own ruff/prettier, as JHipster does on generation.
   # A no-op where those tools are not installed (e.g. the temporary copies `copier update` renders).
   - command: "[ ! -f scripts/format_entity.sh ] || sh scripts/format_entity.sh {{ entity_snake }} {{ entity_kebab }} {{ entity_camel }}"

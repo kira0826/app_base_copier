@@ -45,7 +45,7 @@ def template_repo(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def project(template_repo: Path, tmp_path: Path) -> Path:
     dest = tmp_path / "project"
     copier.run_copy(str(template_repo), dest, data={"project_name": "Base", "app_path": "/app_path"},
-                    defaults=True, unsafe=True, quiet=True)
+                    defaults=True, unsafe=True, quiet=True, skip_tasks=True)
     _git(dest, "init", "-q")
     _commit_all(dest, "project")
     return dest
@@ -111,7 +111,7 @@ def test_backend_only_project_gets_no_entity_ui(template_repo: Path, tmp_path: P
     dest = tmp_path / "api"
     # The backend profile itself arrives in plan 2; the entity already honours the profile it is given.
     copier.run_copy(str(template_repo), dest, data={"project_name": "Api", "app_path": "/api_path"},
-                    defaults=True, unsafe=True, quiet=True)
+                    defaults=True, unsafe=True, quiet=True, skip_tasks=True)
     _entity(template_repo, dest, {**_example(), "project_profile": "backend"})
     assert (dest / "app/entities/estudiante/views.py").is_file()
     assert (dest / "tests/entities/test_estudiante_api.py").is_file()
@@ -164,7 +164,7 @@ def test_multiline_documentation_renders_valid_python(template_repo: Path, proje
 def test_out_of_scope_project_options_rejected(template_repo: Path, tmp_path: Path, data: dict[str, Any]) -> None:
     with pytest.raises((CopierError, ValueError)):
         copier.run_copy(str(template_repo), tmp_path / "p", data={"project_name": "Base", "app_path": "/app_path", **data},
-                        defaults=True, unsafe=True, quiet=True)
+                        defaults=True, unsafe=True, quiet=True, skip_tasks=True)
 
 
 def test_field_change_keeps_the_applied_first_migration(template_repo: Path, project: Path) -> None:

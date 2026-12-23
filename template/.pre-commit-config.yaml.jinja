@@ -1,4 +1,5 @@
-# Git hooks: `uv run pre-commit install` once; `uv run pre-commit run --all-files` to check everything.
+# Git hooks: installed when the project is created and by `uv run poe setup` (or `uv run poe hooks`);
+# `uv run pre-commit run --all-files` checks everything.
 # Local hooks run the tools pinned by the project (pyproject.toml, package.json), nothing is downloaded.
 repos:
   - repo: local

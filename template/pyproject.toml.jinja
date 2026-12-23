@@ -67,13 +67,14 @@ django_settings_module = "tests.settings"
 
 # Project commands, the same on Linux, macOS and Windows: `uv run poe` lists them, `uv run poe <task>` runs one.
 [tool.poe.tasks.setup]
-help = "First run: .env, dependencies, containers, database{% if profile == 'fullstack' %} and SPA build{% endif %}"
+help = "First run: .env, dependencies, git hooks, containers, database{% if profile == 'fullstack' %} and SPA build{% endif %}"
 sequence = [
   { cmd = "python scripts/tasks.py env" },
   { cmd = "uv sync" },
 {%- if profile == 'fullstack' %}
   { cmd = "./pnpmw install" },
 {%- endif %}
+  { ref = "hooks" },
   { ref = "up" },
   { ref = "migrate" },
 {%- if profile == 'fullstack' %}
@@ -82,8 +83,8 @@ sequence = [
 ]
 
 [tool.poe.tasks.hooks]
-help = "Install the git hooks (once, after git init)"
-cmd = "pre-commit install"
+help = "Install the git hooks (skipped where it would touch another repository's hooks)"
+cmd = "python scripts/tasks.py hooks"
 
 [tool.poe.tasks.up]
 help = "Start Oracle and Keycloak and wait until they are healthy"
