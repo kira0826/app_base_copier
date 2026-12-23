@@ -3,6 +3,9 @@
 Django 6.1 + DRF monolith{% if profile == 'fullstack' %} with the React SPA{% endif %}, Oracle and OIDC (Keycloak locally, WSO2 in production).
 Generated from the `app_base_copier` template, a port of `app_base_jh`. Read `README.md` for the full setup.
 
+The how-to for each task (entities, endpoints, health, dependencies, template updates, the checklist before a
+commit) is the `base` skill: read `.agents/skills/base/SKILL.md` before changing the project.
+
 ## Rules that always apply
 
 - Python only through `uv` (`uv run ...`, `uv sync`){% if profile == 'fullstack' %}; Node only through `pnpm`, at the version of `packageManager` in `package.json`{% endif %}.
@@ -10,6 +13,8 @@ Generated from the `app_base_copier` template, a port of `app_base_jh`. Read `RE
 - Everything runs the same on Linux, macOS and Windows: commands are `uv run poe` tasks and Python scripts, never shell scripts, and no file is a symbolic link.
 - Commits are a single line in conventional style (`<type>(<scope>): <description>`), with no body and no `Co-Authored-By` trailer.
 - Never write secrets or tokens (Sonar, OAuth, database) in files, commits or docs. `.env` is git-ignored; `.env.example` holds dev-only values.
+- Cross-cutting concerns come from maintained libraries, not from code of our own: health is `django-health-check`, the API docs are `drf-spectacular`.
+- `copier update` is run by hand on a clean git tree. It is never part of a git hook.
 - Do not edit `app/core/`, `config/` or generated entity files by hand to change shared behavior: those come from the template. Fix them in `app_base_copier` and bring them in with `copier update`.
 - Do not add tests that only exercise getters, constants or mocks of a pure delegation. Test behavior.
 - Keep `uv run pre-commit run --all-files` green (ruff, ruff format, mypy, import-linter{% if profile == 'fullstack' %}, prettier, eslint{% endif %}).
@@ -26,6 +31,7 @@ Generated from the `app_base_copier` template, a port of `app_base_jh`. Read `RE
 - SPA: `pnpm install`, `pnpm run webapp:build` (Django serves `build/static`), `pnpm test` (lint + Vitest), `pnpm run e2e` (Playwright, needs the server and Keycloak running).
 {%- endif %}
 - A bearer token of the local Keycloak for API calls: `uv run poe -q token [user] [password]`.
+- Health: `{{ app_path }}/management/health` (public). OpenAPI schema and Swagger UI: `{{ app_path }}/v3/api-docs` and `{{ app_path }}/swagger-ui` (`ROLE_ADMIN`). Every view method declares its contract with `@extend_schema`.
 
 ## Entities
 

@@ -9,7 +9,6 @@
 _min_copier_version: "9.19.1"
 _subdirectory: "{{ 'entity/template' if entity else 'template' }}"
 _templates_suffix: .jinja
-_preserve_symlinks: true
 _exclude:
   # Copier's defaults, plus the Jinja macro files (named ~*.jinja) shared by the entity templates.
   - copier.yaml
@@ -276,3 +275,12 @@ _tasks:
       - "{{ entity_kebab }}"
       - "{{ entity_camel }}"
     when: "{{ entity != '' }}"
+
+_migrations:
+  # Projects created before the skill moved keep `.claude/skills` as a link to `.agents/skills` (on Windows,
+  # as the text file git writes for a link). It is a real folder now: the old entry goes first.
+  - command:
+      - "{{ _copier_python }}"
+      - "-c"
+      - "import os; p = os.path.join('.claude', 'skills'); os.path.isdir(p) and not os.path.islink(p) or os.path.lexists(p) and os.remove(p)"
+    when: "{{ _stage == 'before' and not entity }}"

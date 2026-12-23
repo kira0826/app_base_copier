@@ -1,0 +1,144 @@
+---
+name: base
+description: >-
+  Use when working on this project or on any application generated from the app_base_copier template
+  (Django + DRF{% if profile == 'fullstack' %} + React{% endif %}, Oracle, OIDC): running, testing or debugging it, adding or changing an entity, adding an
+  endpoint, a health check or a dependency, documenting the API, bringing in template changes with copier, or
+  preparing a commit.
+---
+
+# Base application (`{{ project_slug }}`)
+
+`AGENTS.md` holds the rules that always apply. This skill is the how-to for each task.
+
+**Core principle:** the template owns the base (`app/core/`, `config/` and the generated files of each entity);
+the project owns its entity YAML files and the code it adds. Generate first, edit by hand last, and take base
+fixes to the template so every project gets them.
+
+## Commands
+
+`uv run poe` lists them. They are the same on Linux, macOS and Windows, from any terminal.
+
+| Task                        | Command                                                     |
+| --------------------------- | ----------------------------------------------------------- |
+| First run                   | `uv run poe setup` (it also installs the git hooks)         |
+| Start or stop containers    | `uv run poe up` / `uv run poe down`                         |
+{%- if profile == 'fullstack' %}
+| Run with live reload        | `uv run poe dev` (backend + Vite), or `start` / `web` alone |
+| Build the SPA Django serves | `uv run poe build`                                          |
+{%- else %}
+| Run with live reload        | `uv run poe start`                                          |
+{%- endif %}
+| Database migrations         | `uv run poe migrate` / `uv run poe makemigrations <entity>` |
+| Backend checks              | `uv run poe lint` (ruff, mypy, import-linter)               |
+| Backend tests               | `uv run poe test` (Oracle must be up)                       |
+{%- if profile == 'fullstack' %}
+| SPA checks                  | `uv run poe test-web` (ESLint + Vitest)                     |
+| End to end                  | `uv run poe e2e` (containers and backend running)           |
+{%- endif %}
+| Everything the hooks check  | `uv run pre-commit run --all-files`                         |
+| Generate an entity          | `uv run poe entity <file.yml>`                              |
+| Bring in template changes   | `uv run poe update`                                         |
+| Token for API calls         | `uv run poe -q token [user] [password]`                     |
+
+Python runs only through `uv`{% if profile == 'fullstack' %}, Node only through `pnpm`{% endif %}. The application is at
+`http://localhost:{{ server_port }}{{ app_path }}` (`admin` / `admin` in the local Keycloak).
+
+## Where things are
+
+| Path                            | Content                                                         | Owner    |
+| ------------------------------- | --------------------------------------------------------------- | -------- |
+| `app/core/`                     | Security (OIDC, JWT, roles), errors, pagination, account, SPA   | Template |
+| `config/`                       | Settings, URLs (health, API docs), ASGI                         | Template |
+| `app/entities/<name>/`          | One Django app per entity: models, serializers, services, views | Entity   |
+{%- if profile == 'fullstack' %}
+| `frontend/app/entities/<name>/` | Screens, reducer and routes of the entity                       | Entity   |
+| `frontend/i18n/{es,en}/`        | Texts. No user-facing string is hardcoded in a component        | Both     |
+{%- endif %}
+{%- if profile == 'fullstack' %}
+| `tests/`                        | pytest; Playwright in `tests/e2e/`                              | Both     |
+{%- else %}
+| `tests/`                        | pytest                                                          | Both     |
+{%- endif %}
+| `.copier-answers*.yml`          | Origin and version of the template. Never edited, never ignored | Copier   |
+
+## Entities
+
+An entity is described in a YAML file (format in `README.md`, section 3) and generated from it. Keep the YAML
+outside the project or commit it first: `copier update` needs a clean git tree.
+
+- **New entity:** `uv run poe entity ../<entity>.yml`, then `uv run poe migrate`{% if profile == 'fullstack' %} and `uv run poe build`{% endif %}.
+  Nothing is registered by hand: apps in `app/entities/` are discovered at startup.
+- **Change its fields:** edit the YAML, then
+  `uv run poe update --answers-file .copier-answers.entity-<name>.yml --data-file ../<entity>.yml` and
+  `uv run poe makemigrations <name>` and `uv run poe migrate`{% if profile == 'fullstack' %} (plus `uv run poe build` for the screens){% endif %}.
+  `0001_initial.py` is never rewritten: the new migration carries the change.
+- **Access:** `authorities` in the YAML lists the roles that can read and write. Without it any logged-in user
+  can, so declare it.
+- **Layers** (checked by `lint-imports`): `urls → views → services → serializers → models`. Views never import
+  models, entities never import each other, `app.core` never imports entities.
+
+## Endpoints and their documentation
+
+- A hand-written feature is one more app in `app/entities/<name>/`: with an `apps.py` it is discovered like an
+  entity, its `urls.py` is served under `api/`, and it follows the same layers.
+- Every DRF view is closed by default. Opening one takes an explicit `permission_classes`; restricting one by
+  role uses `HasAnyAuthority("ROLE_X")` from `app.core.security.drf`.
+- Errors are raised with the exceptions of `app.core.errors` so the response is problem+json.
+- Each view method declares its contract with `@extend_schema(request=..., responses=...)` from
+  `drf_spectacular.utils`. `tests/test_openapi.py` fails when an endpoint cannot be described.
+- OpenAPI 3 schema: `{{ app_path }}/v3/api-docs` (`?format=json` for JSON). Swagger UI: `{{ app_path }}/swagger-ui`.
+  Both need `ROLE_ADMIN`.
+
+## Health
+
+`{{ app_path }}/management/health` is public and comes from `django-health-check`: HTML for a browser, JSON with
+`Accept: application/json`, HTTP 500 when a check fails. A new check is one more entry in `HEALTH_CHECKS` of
+`config/urls.py`, for example `"health_check.checks.Cache"` (also `Storage`, `Mail`, `DNS`, or a `HealthCheck`
+subclass of the project). That list is the one place of `config/` a project edits; `copier update` merges it.
+Health logic is never written as a view of the project.
+
+## Dependencies
+
+Versions are exact, never ranges: `uv add "package==1.2.3"`{% if profile == 'fullstack' %} and `pnpm add -E package`{% endif %}. Prefer a
+maintained library of the Django ecosystem over code of our own for cross-cutting concerns (health, API docs,
+authentication, static files).
+
+## Template updates
+
+`uv run poe update` (the project) or `uv run poe update --answers-file .copier-answers.entity-<name>.yml` (one
+entity) merges the new template version with the local changes.
+
+1. Commit everything first. Run it by hand: it is never part of a git hook or of CI.
+2. Resolve the conflict markers it leaves, and review `git diff` including deleted files.
+3. Run `uv sync`{% if profile == 'fullstack' %}, `pnpm install`{% endif %} and the full checks below before the commit.
+
+## Secrets and git
+
+- Secrets come from the environment. `.env` is ignored; `.env.example` holds dev-only values and is the only env
+  file in git. Outside `DJANGO_ENV=dev` every setting is mandatory.
+- `.gitignore` already covers secrets, caches, IDE folders and the local files of AI assistants. Check
+  `git status` before staging and never use `git add -f` on an ignored file.
+- Commits are one line in conventional style (`<type>(<scope>): <description>`). `git push` and `git pull` need
+  explicit permission.
+
+## Before calling a change done
+
+1. `uv run pre-commit run --all-files` is green.
+2. `uv run poe test`{% if profile == 'fullstack' %} and `uv run poe test-web`{% endif %} pass, with a test for the new behavior (not for getters,
+   constants or mocks of a delegation).
+3. A model change has its migration (`uv run poe makemigrations <entity>`), and no applied migration was edited.
+4. New endpoints are closed by default and described in the OpenAPI schema.
+5. `git status` shows no secret, cache or editor file.
+
+## Common mistakes
+
+| Mistake                                                    | Instead                                                    |
+| ---------------------------------------------------------- | ---------------------------------------------------------- |
+| Editing `app/core/` or `config/` to change shared behavior | Fix the template, then `uv run poe update`                 |
+| Editing a `.copier-answers*.yml` file                      | Change the entity YAML and update with `--data-file`       |
+| Editing `0001_initial.py` after it was applied             | `uv run poe makemigrations <entity>`                       |
+| `copier update` with uncommitted changes                   | Commit (or stash) first                                    |
+| Tests failing with a database connection error             | `uv run poe up`; check `DB_PORT` / `ORACLE_PORT` in `.env` |
+| A global `python` or `pip`                                 | `uv run ...`                                               |
+| A shell script, a symbolic link or a POSIX-only command    | A `poe` task or a Python script: it must run on Windows    |
