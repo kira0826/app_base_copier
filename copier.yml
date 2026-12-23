@@ -43,7 +43,7 @@ entity:
   validator: >-
     {%- if entity and not (entity | regex_search('^[A-Z][A-Za-z0-9]*$')) -%}La entidad va en PascalCase
     {%- elif entity and (entity | lower) in ['api', 'management', 'login', 'logout', 'oauth2', 'v3', 'account', 'admin',
-      'core', 'security', 'banner', 'errors', 'spa', 'entities', 'contenttypes', 'sessions', 'restframework'] -%}
+      'core', 'security', 'banner', 'errors', 'spa', 'entities', 'contenttypes', 'sessions', 'restframework', 'healthcheck'] -%}
     El nombre {{ entity }} está reservado por la plantilla
     {%- endif -%}
 

@@ -12,7 +12,7 @@ describe('Administration reducer', () => {
   });
 
   it('stores the health payload', () => {
-    const data = { status: 'UP' };
+    const data = { "Database(alias='default')": 'OK' };
     expect(administration(undefined, { type: getSystemHealth.fulfilled.type, payload: { data } })).toMatchObject({
       loading: false,
       health: data,

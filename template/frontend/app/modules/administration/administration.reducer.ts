@@ -6,16 +6,24 @@ import { serializeAxiosError } from 'app/shared/reducers/reducer.utils';
 const initialState = {
   loading: false,
   errorMessage: null as string | null,
-  health: {} as any,
+  // One entry per check of django-health-check: "OK" or the reason it failed.
+  health: {} as Record<string, string>,
 };
 
 export type AdministrationState = Readonly<typeof initialState>;
 
 // Actions
 
-export const getSystemHealth = createAsyncThunk('administration/fetch_health', async () => axios.get<any>('management/health'), {
-  serializeError: serializeAxiosError,
-});
+// The endpoint answers 500 with the same JSON when a check fails: that is a result to show, not a failed request.
+export const getSystemHealth = createAsyncThunk(
+  'administration/fetch_health',
+  async () =>
+    axios.get<Record<string, string>>('management/health', {
+      headers: { Accept: 'application/json' },
+      validateStatus: status => status === 200 || status === 500,
+    }),
+  { serializeError: serializeAxiosError },
+);
 
 export const AdministrationSlice = createSlice({
   name: 'administration',

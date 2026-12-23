@@ -1,18 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Badge, Button, Col, Row, Table } from 'react-bootstrap';
 import { Translate } from 'app/shared/i18n';
 
-import { faEye, faSync } from '@fortawesome/free-solid-svg-icons';
+import { faSync } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { getSystemHealth } from '../administration.reducer';
 
-import HealthModal from './health-modal';
+const HEALTHY = 'OK';
 
 export const HealthPage = () => {
-  const [healthObject, setHealthObject] = useState({});
-  const [showModal, setShowModal] = useState(false);
   const dispatch = useAppDispatch();
 
   const health = useAppSelector(state => state.administration.health);
@@ -28,18 +26,8 @@ export const HealthPage = () => {
     }
   };
 
-  const getSystemHealthInfo = (name, healthObj) => () => {
-    setShowModal(true);
-    setHealthObject({ ...healthObj, name });
-  };
-
-  const getBadgeType = (status: string) => (status === 'UP' ? 'success' : 'danger');
-
-  const handleClose = () => setShowModal(false);
-
-  const renderModal = () => <HealthModal healthObject={healthObject} handleClose={handleClose} showModal={showModal} />;
-
-  const data = health?.components || {};
+  // django-health-check answers one entry per check: "OK" or the reason it failed.
+  const checks = Object.entries(health);
 
   return (
     <div>
@@ -67,34 +55,26 @@ export const HealthPage = () => {
                   <Translate contentKey="health.table.status">Status</Translate>
                 </th>
                 <th>
-                  <Translate contentKey="health.details.details">Details</Translate>
+                  <Translate contentKey="health.table.details">Details</Translate>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {Object.keys(data).map(
-                configPropKey =>
-                  configPropKey !== 'status' && (
-                    <tr key={configPropKey}>
-                      <td>{configPropKey}</td>
-                      <td>
-                        <Badge bg={getBadgeType(data[configPropKey].status)}>{data[configPropKey].status}</Badge>
-                      </td>
-                      <td>
-                        {data[configPropKey].details && (
-                          <Button variant="link" onClick={getSystemHealthInfo(configPropKey, data[configPropKey])}>
-                            <FontAwesomeIcon icon={faEye} />
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ),
-              )}
+              {checks.map(([name, result]) => (
+                <tr key={name}>
+                  <td>{name}</td>
+                  <td>
+                    <Badge bg={result === HEALTHY ? 'success' : 'danger'}>
+                      <Translate contentKey={`health.status.${result === HEALTHY ? 'UP' : 'DOWN'}`} />
+                    </Badge>
+                  </td>
+                  <td>{result === HEALTHY ? '' : result}</td>
+                </tr>
+              ))}
             </tbody>
           </Table>
         </Col>
       </Row>
-      {renderModal()}
     </div>
   );
 };
