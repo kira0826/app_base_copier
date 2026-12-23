@@ -85,7 +85,7 @@ ln -s ../_generated/base/node_modules node_modules   # Windows (cmd): mklink /J 
 Créalo desde la URL del repositorio, no desde una carpeta local:
 
 ```bash
-uvx copier@9.19.1 copy --trust git@github.com:kira0826/app_base_copier.git mi_proyecto
+uvx copier@9.19.1 copy --trust git@ssh.bitbucket.org:icesi-desarrollo/generator-copier.git mi_proyecto
 cd mi_proyecto
 uv run poe setup
 git add -A
