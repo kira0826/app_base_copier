@@ -1,6 +1,38 @@
+# Secretos y configuración local
+/.env
+/.env.*
+*.pem
+*.key
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
 .venv/
+
 # Enlace opcional a las dependencias del proyecto de prueba, para que el editor resuelva los tipos (ver README).
 /node_modules
+
+# Sistema operativo, editores e IDE
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+/.vscode/
+*.code-workspace
+
+# Asistentes de IA: estado local de cada persona y los documentos que generan
+/.claude/
+CLAUDE.local.md
+.cursor/
+.aider*
+.codex/
+.gemini/
+.continue/
+.windsurf/
+.superpowers/
+/docs/superpowers/
+graphify-out/
+.playwright-mcp/
