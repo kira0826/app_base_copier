@@ -11,25 +11,35 @@ problem+json errors{% if usa_banner %} and the Oracle Banner identity tables{% e
 {%- if profile == 'fullstack' %}
 - **Frontend:** React 19, TypeScript, Redux Toolkit, MUI, Vite (served by Django with WhiteNoise).
 {%- endif %}
+- **Operations:** health checks with django-health-check, OpenAPI 3 and Swagger UI with drf-spectacular.
 - **Quality:** pytest, ruff, mypy, import-linter, pre-commit{% if profile == 'fullstack' %}, Vitest, Playwright, ESLint, Prettier{% endif %}.
 
 ## 1. First run
 
-Requirements: git, [uv](https://docs.astral.sh/uv/), Docker{% if profile == 'fullstack' %}, Node and pnpm (versions in `package.json`){% endif %}.
-On Docker Desktop (Windows, macOS) enable host networking in its settings: the Keycloak container uses it.
+It works the same on **Linux, macOS and Windows**, from any terminal (bash, zsh, PowerShell, cmd): every command
+is a `uv run poe` task or a Python script, and the repository has no shell script and no symbolic link.
+
+Requirements: git, [uv](https://docs.astral.sh/uv/), Docker{% if profile == 'fullstack' %}, Node and pnpm (versions in `package.json`;
+`corepack enable` installs that pnpm){% endif %}. On Docker Desktop (Windows, macOS) enable host networking in its
+settings: the Keycloak container uses it.
+
+`copier copy` already created `.env`, installed the dependencies and the git hooks, and listed anything it could
+not do. `setup` repeats those steps (they are safe to repeat), so it is also the one command after a `git clone`:
 
 ```bash
-uv run poe setup    # .env, dependencies, containers, database{% if profile == 'fullstack' %} and SPA build{% endif %}
+uv run poe setup    # .env, dependencies, git hooks, containers, database{% if profile == 'fullstack' %} and SPA build{% endif %}
 uv run poe {{ 'dev  ' if profile == 'fullstack' else 'start' }}    # the application, with live reload
-uv run poe hooks    # git hooks, once the project is a git repository
 ```
+
+The hooks run ruff, mypy, import-linter{% if profile == 'fullstack' %}, Prettier and ESLint{% endif %} on each commit. They are not installed when the
+project lives inside another git repository or `core.hooksPath` is set: the command says why.
 
 Open `http://localhost:{{ server_port }}{{ app_path }}` and log in with `admin` / `admin` (local Keycloak realm).
 If a port is taken, run `uv run python scripts/tasks.py env`, change it in `.env` and then run `setup`.
 
 ## 2. Commands
 
-The same on Linux, macOS and Windows. `uv run poe` lists them all; they are defined in `pyproject.toml`.
+`uv run poe` lists them all; they are defined in `pyproject.toml`.
 
 | `uv run poe ...`                    | What it does                                                  |
 | ----------------------------------- | ------------------------------------------------------------- |
@@ -42,21 +52,25 @@ The same on Linux, macOS and Windows. `uv run poe` lists them all; they are defi
 | `start`                             | The backend                                                   |
 {%- endif %}
 | `migrate` / `makemigrations <name>` | Apply / create database migrations                            |
+| `hooks`                             | Install the git hooks (part of `setup`)                       |
 | `lint`                              | ruff, mypy and import-linter                                  |
 | `test`                              | Backend tests (Oracle must be up)                             |
 {%- if profile == 'fullstack' %}
 | `test-web`                          | ESLint and Vitest                                             |
 | `e2e`                               | Playwright, with the containers and the backend running       |
 {%- endif %}
-| `entity <file.yml>`                 | Generate an entity (on Windows, from Git Bash)                |
+| `entity <file.yml>`                 | Generate an entity                                            |
+| `token [user] [password]`           | Access token of the local Keycloak (`admin` by default)       |
 | `update`                            | Bring in template changes (needs a clean git tree)            |
 
-Call the API with a bearer token of the local Keycloak (needs bash and python3):
+Call the API with a bearer token of the local Keycloak:
 
 ```bash
-TOKEN=$(scripts/dev_token.sh admin admin)
+TOKEN=$(uv run poe -q token)    # PowerShell: $TOKEN = uv run poe -q token
 curl -H "Authorization: Bearer $TOKEN" http://localhost:{{ server_port }}{{ app_path }}/api/account
 ```
+
+In Windows PowerShell 5 write `curl.exe`: there `curl` is another command.
 
 ## 3. Entities
 
@@ -94,11 +108,32 @@ uv run poe build    # not needed with `dev` or `web`
 {%- endif %}
 ```
 
-See `AGENTS.md` to update an entity or change its fields, and for the architecture rules.
+See `.agents/skills/base/SKILL.md` to update an entity or change its fields, and `AGENTS.md` for the architecture rules.
 
-## 4. Configuration
+## 4. Health and API documentation
+
+Under `http://localhost:{{ server_port }}{{ app_path }}`:
+
+| Path                 | What it is                                                            | Access       |
+| -------------------- | --------------------------------------------------------------------- | ------------ |
+| `/management/health` | Status of each check: a page, or JSON with `Accept: application/json` | Public       |
+| `/v3/api-docs`       | OpenAPI 3 schema (`?format=json` for JSON)                            | `ROLE_ADMIN` |
+| `/swagger-ui`        | Swagger UI over that schema, to read and try the API                  | `ROLE_ADMIN` |
+
+Health answers HTTP 500 when a check fails. Checks are listed in `HEALTH_CHECKS` (`config/urls.py`); the
+[django-health-check](https://codingjoe.dev/django-health-check/) documentation has the available ones.
+Generated entities are documented already; a hand-written view declares its contract with `@extend_schema`
+([drf-spectacular](https://drf-spectacular.readthedocs.io)), and `tests/test_openapi.py` fails if one is missing.
+
+## 5. Configuration
 
 Settings come from the environment (`.env` in development). `DJANGO_ENV` defaults to `prod`; only
 `DJANGO_ENV=dev` (set in `.env.example`) enables debug and the development defaults. Outside dev every
 setting is mandatory and the app refuses to start without it: `DJANGO_SECRET_KEY`, `TOKEN_ENCRYPTION_KEY`,
 `ALLOWED_HOSTS`, `DB_*`, `OIDC_*`, `JWT_AUDIENCES`, `SITE_URL` and `ALLOWED_ORIGINS`. `.env.example` lists them all.
+
+## 6. AI agents
+
+`AGENTS.md` (read by Claude Code through `CLAUDE.md`) has the rules of the project, and the `base` skill in
+`.agents/skills/base/` the steps for each task. `.claude/skills/base/` points Claude Code to it with a regular file. `.gitignore` keeps
+out the local files of assistants and editors, and every secret.
