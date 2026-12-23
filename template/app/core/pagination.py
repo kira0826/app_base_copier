@@ -6,10 +6,21 @@ from dataclasses import dataclass
 from urllib.parse import urlencode
 
 from django.http import HttpRequest
+from drf_spectacular.utils import OpenApiParameter
 from rest_framework.request import Request
 
 DEFAULT_SIZE = 20
 MAX_SIZE = 2000  # spring.data.web.pageable.max-page-size
+
+# The same query parameters, described for the OpenAPI schema.
+SORT_PARAMETERS = [
+    OpenApiParameter("sort", str, many=True, description="`property,asc` or `property,desc`; repeatable"),
+]
+PAGE_PARAMETERS = [
+    OpenApiParameter("page", int, description="Page number, from 0"),
+    OpenApiParameter("size", int, description=f"Page size (default {DEFAULT_SIZE}, maximum {MAX_SIZE})"),
+    *SORT_PARAMETERS,
+]
 
 
 @dataclass(frozen=True)

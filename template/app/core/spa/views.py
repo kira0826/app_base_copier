@@ -5,6 +5,7 @@ from pathlib import Path
 from django.conf import settings
 from django.http import Http404, HttpRequest, HttpResponse
 from django.views.decorators.http import require_GET
+from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import NotFound
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -25,6 +26,7 @@ def spa_index(request: HttpRequest) -> HttpResponse:
     return response
 
 
+@extend_schema(exclude=True)
 class ApiNotFoundView(APIView):
     """Unknown /api routes: 401 without a session (like /api/** authenticated), problem 404 with one."""
 

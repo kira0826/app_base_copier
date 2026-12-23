@@ -4,7 +4,7 @@ from pathlib import Path
 
 from app.core.entities_registry import discover_entity_apps
 from config.env import django_env, load_dotenv, require
-from config.project import APP_PATH, SERVER_PORT
+from config.project import APP_PATH, PROJECT_NAME, SERVER_PORT
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -16,8 +16,11 @@ ALLOWED_HOSTS = require("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
+    "django.contrib.staticfiles",
     "rest_framework",
     "health_check",
+    "drf_spectacular",
+    "drf_spectacular_sidecar",
     "app.core",
     "app.core.security",
     "app.core.banner",
@@ -37,7 +40,7 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = "config.urls"
-# Only for the pages of installed apps (health status); the SPA is not a Django template.
+# Only for the pages of installed apps (health status, Swagger UI); the SPA is not a Django template.
 TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True}]
 ASGI_APPLICATION = "config.asgi.application"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -91,6 +94,8 @@ SESSION_COOKIE_PATH = APP_PATH
 # SPA built by Vite into build/static and served by WhiteNoise under APP_PATH.
 STATIC_URL = APP_PATH + "/"
 STATIC_ROOT = BASE_DIR / "build" / "static"
+# Static files of installed apps (Swagger UI) are served from their packages: no collectstatic step.
+WHITENOISE_USE_FINDERS = True
 
 APP_PATH_PREFIX = APP_PATH.strip("/") + "/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -116,6 +121,20 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PERMISSION_CLASSES": ["app.core.security.drf.IsAuthenticatedPrincipal"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "app.core.errors.handler.problem_exception_handler",
     "UNAUTHENTICATED_USER": None,
+}
+
+# OpenAPI 3 schema and Swagger UI (drf-spectacular), for administrators only like /v3/api-docs in JHipster.
+# The UI assets come from drf-spectacular-sidecar: no CDN, so the Content-Security-Policy stays strict.
+SPECTACULAR_SETTINGS = {
+    "TITLE": PROJECT_NAME,
+    "VERSION": "0.1.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SERVE_PERMISSIONS": ["app.core.security.drf.IsAdmin"],
+    "SCHEMA_PATH_PREFIX": f"{APP_PATH}/api",
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
 }

@@ -5,6 +5,7 @@
 from typing import Any
 
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -12,9 +13,9 @@ from rest_framework.views import APIView
 from app.core.errors.alerts import alert_headers
 from app.core.errors.exceptions import BadRequestAlertError
 {%- if pagination == 'pagination' %}
-from app.core.pagination import page_request, pagination_headers
+from app.core.pagination import PAGE_PARAMETERS, page_request, pagination_headers
 {%- else %}
-from app.core.pagination import sort_order
+from app.core.pagination import SORT_PARAMETERS, sort_order
 {%- endif %}
 from app.core.security.drf import HasAnyAuthority
 from app.entities.{{ entity_snake }} import services
@@ -23,6 +24,7 @@ from app.entities.{{ entity_snake }}.serializers import JSON_TO_MODEL, {{ entity
 ENTITY_NAME = "{{ entity_camel }}"
 RESOURCE_PATH = "/api/{{ entity_plural }}"
 PERMISSIONS = [{{ guard }}]
+ID_IN_BODY = "The body carries the same `id` as the path."
 
 
 def _body(request: Request) -> dict[str, Any]:
@@ -35,6 +37,10 @@ class {{ entity }}ListView(APIView):
     permission_classes = PERMISSIONS
     object_name = ENTITY_NAME
 
+    @extend_schema(
+        parameters={{ 'PAGE_PARAMETERS' if pagination == 'pagination' else 'SORT_PARAMETERS' }},
+        responses={{ entity }}Serializer(many=True),
+    )
     def get(self, request: Request) -> Response:
 {%- if pagination == 'pagination' %}
         page = page_request(request, JSON_TO_MODEL)
@@ -47,6 +53,7 @@ class {{ entity }}ListView(APIView):
         return Response({{ entity }}Serializer(items, many=True).data)
 {%- endif %}
 
+    @extend_schema(request={{ entity }}Serializer, responses={201: {{ entity }}Serializer})
     def post(self, request: Request) -> Response:
         if _body(request).get("id") is not None:
             raise BadRequestAlertError("A new {{ entity_camel }} cannot already have an ID", ENTITY_NAME, "idexists")
@@ -62,15 +69,19 @@ class {{ entity }}DetailView(APIView):
     permission_classes = PERMISSIONS
     object_name = ENTITY_NAME
 
+    @extend_schema(responses={{ entity }}Serializer)
     def get(self, request: Request, pk: int) -> Response:
         return Response({{ entity }}Serializer(get_object_or_404(services.queryset(), pk=pk)).data)
 
+    @extend_schema(request={{ entity }}Serializer, responses={{ entity }}Serializer, description=ID_IN_BODY)
     def put(self, request: Request, pk: int) -> Response:
         return self._update(request, pk, partial=False)
 
+    @extend_schema(request={{ entity }}Serializer, responses={{ entity }}Serializer, description=ID_IN_BODY)
     def patch(self, request: Request, pk: int) -> Response:
         return self._update(request, pk, partial=True)
 
+    @extend_schema(responses={204: None})
     def delete(self, request: Request, pk: int) -> Response:
         instance = services.queryset().filter(pk=pk).first()
         if instance is not None:

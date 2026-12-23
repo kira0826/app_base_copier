@@ -4,6 +4,8 @@ import logging
 from urllib.parse import urlencode
 
 from django.conf import settings
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -23,6 +25,7 @@ def _post_logout_base(request: Request) -> str:
 
 
 class LogoutView(APIView):
+    @extend_schema(request=None, responses=inline_serializer("Logout", {"logoutUrl": serializers.CharField()}))
     def post(self, request: Request) -> Response:
         session = request._request.session
         tokens = load_tokens(session)

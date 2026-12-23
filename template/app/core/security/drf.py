@@ -10,6 +10,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 
 from app.core.security.authorities import get_authorities_by_username
+from app.core.security.constants import ADMIN
 from app.core.security.jwt import decode_and_validate, roles_from_claims
 from app.core.security.principal import AppPrincipal, principal_from_session
 from app.core.security.tokens import load_tokens
@@ -93,3 +94,6 @@ def HasAnyAuthority(*authorities: str) -> type[BasePermission]:  # noqa: N802 (u
 
     _HasAnyAuthority.__name__ = "HasAnyAuthority(" + ",".join(sorted(required)) + ")"
     return _HasAnyAuthority
+
+
+IsAdmin = HasAnyAuthority(ADMIN)
