@@ -5,8 +5,9 @@ Generated from the `app_base_copier` template, a port of `app_base_jh`. Read `RE
 
 ## Rules that always apply
 
-- Python only through `uv` (`uv run ...`, `uv sync`){% if profile == 'fullstack' %}; Node only through the wrapper `./pnpmw`. Never use a global `pnpm`{% endif %}.
+- Python only through `uv` (`uv run ...`, `uv sync`){% if profile == 'fullstack' %}; Node only through `pnpm`, at the version of `packageManager` in `package.json`{% endif %}.
 - Never run `git push` or `git pull` without explicit permission.
+- Everything runs the same on Linux, macOS and Windows: commands are `uv run poe` tasks and Python scripts, never shell scripts, and no file is a symbolic link.
 - Commits are a single line in conventional style (`<type>(<scope>): <description>`), with no body and no `Co-Authored-By` trailer.
 - Never write secrets or tokens (Sonar, OAuth, database) in files, commits or docs. `.env` is git-ignored; `.env.example` holds dev-only values.
 - Do not edit `app/core/`, `config/` or generated entity files by hand to change shared behavior: those come from the template. Fix them in `app_base_copier` and bring them in with `copier update`.
@@ -16,15 +17,15 @@ Generated from the `app_base_copier` template, a port of `app_base_jh`. Read `RE
 ## Running and testing
 
 - `uv run poe` lists the project commands (`setup`, `start`, `test`, `lint`, `entity`, `update`...), the same on every OS. The lines below are what they run.
-- Containers: `docker compose --project-directory . -f docker/oracle.yml up --wait` and the same with `docker/keycloak.yml`{% if profile == 'fullstack' %} (or `./pnpmw run docker:oracle:up` / `docker:keycloak:up`){% endif %}. Ports come from `.env`.
+- Containers: `docker compose --project-directory . -f docker/oracle.yml up --wait` and the same with `docker/keycloak.yml`{% if profile == 'fullstack' %} (or `pnpm run docker:oracle:up` / `docker:keycloak:up`){% endif %}. Ports come from `.env`.
 - Environment: `DJANGO_ENV` defaults to `prod` (strict, every secret required); `.env` sets `DJANGO_ENV=dev` locally and pytest uses `tests/settings.py`.
 - Database: `uv run python manage.py migrate`. Tests use the Oracle test user `test_app` (created by pytest-django).
 - Run: `uv run uvicorn config.asgi:application --port {{ server_port }}` → `http://localhost:{{ server_port }}{{ app_path }}`.
 - Backend checks: `uv run pytest`, `uv run ruff check .`, `uv run mypy app config`, `uv run lint-imports`.
 {%- if profile == 'fullstack' %}
-- SPA: `./pnpmw install`, `./pnpmw run webapp:build` (Django serves `build/static`), `./pnpmw test` (lint + Vitest), `./pnpmw run e2e` (Playwright, needs the server and Keycloak running).
+- SPA: `pnpm install`, `pnpm run webapp:build` (Django serves `build/static`), `pnpm test` (lint + Vitest), `pnpm run e2e` (Playwright, needs the server and Keycloak running).
 {%- endif %}
-- A bearer token of the local Keycloak for API calls: `scripts/dev_token.sh [user] [password]`.
+- A bearer token of the local Keycloak for API calls: `uv run poe -q token [user] [password]`.
 
 ## Entities
 
@@ -33,7 +34,7 @@ Generated from the `app_base_copier` template, a port of `app_base_jh`. Read `RE
 - Generate one from a YAML answers file (format in `README.md`, section 3):
   `uvx copier@9.19.1 copy --trust --defaults --data-file <entity>.yml <template> .`
   where `<template>` is the `_src_path` of `.copier-answers.yml`. The entity keeps its own `.copier-answers.entity-<name>.yml`.
-  Run `uv sync`{% if profile == 'fullstack' %} and `./pnpmw install`{% endif %} first: generation formats the entity with the project's tools. If they were missing, run `sh scripts/format_entity.sh <snake> <kebab> <camelCase>` afterwards.
+  Run `uv sync`{% if profile == 'fullstack' %} and `pnpm install`{% endif %} first: generation formats the entity with the project's tools. If they were missing, run `uv run python scripts/format_entity.py <snake> <kebab> <camelCase>` afterwards.
 - `copier update` needs a clean git tree: keep the new entity YAML outside the project, or commit it first.
 - Update one entity (or the project) to a new template version: `uvx copier@9.19.1 update --trust --defaults --answers-file .copier-answers.entity-<name>.yml` (`.copier-answers.yml` for the project). Commit first: update needs a clean tree.
 - Changing an entity's fields: write the new entity YAML (never edit the `.copier-answers.*` files) and run

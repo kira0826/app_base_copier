@@ -11,7 +11,6 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PNPMW = str(ROOT / ("pnpmw.cmd" if os.name == "nt" else "pnpmw"))
 
 
 # Copier may run inside another virtual environment: uv must use the one of this project.
@@ -75,10 +74,11 @@ def bootstrap() -> int:
         has_uv = False
         pending.append("uv sync && uv run poe hooks")
     if (ROOT / "package.json").is_file():
-        if shutil.which("pnpm") is None:
-            pending.append("install Node and pnpm (versions in package.json), then: ./pnpmw install")
-        elif not _run(PNPMW, "install"):
-            pending.append("./pnpmw install")
+        pnpm = shutil.which("pnpm")  # the full path: on Windows it is pnpm.cmd, which needs it to be started
+        if pnpm is None:
+            pending.append("install Node and pnpm (versions in package.json), then: pnpm install")
+        elif not _run(pnpm, "install"):
+            pending.append("pnpm install")
     if has_uv and hooks() != 0:
         pending.append("uv run poe hooks")
     print()

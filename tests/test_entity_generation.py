@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -123,8 +124,8 @@ def test_backend_only_project_gets_no_entity_ui(template_repo: Path, tmp_path: P
 
 def test_format_script_is_a_noop_without_tools(template_repo: Path, project: Path) -> None:
     _entity(template_repo, project, _example())
-    result = subprocess.run(["sh", "scripts/format_entity.sh", "estudiante", "estudiante", "estudiante"],
-                            cwd=project, capture_output=True, text=True)
+    result = subprocess.run([sys.executable, "scripts/format_entity.py", "estudiante", "estudiante", "estudiante"],
+                            cwd=project, capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stderr
 
 
@@ -183,13 +184,16 @@ def test_field_change_keeps_the_applied_first_migration(template_repo: Path, pro
 def test_format_script_never_touches_migrations(template_repo: Path, project: Path) -> None:
     """A migration may already be applied: formatting it on a later `copier update` would rewrite it."""
     _entity(template_repo, project, _example())
-    ruff = Path(sys.executable).parent / "ruff"
-    (project / ".venv" / "bin").mkdir(parents=True)
-    (project / ".venv" / "bin" / "ruff").symlink_to(ruff)
+    folder, name = ("Scripts", "ruff.exe") if os.name == "nt" else ("bin", "ruff")
+    (project / ".venv" / folder).mkdir(parents=True)
+    shutil.copy2(Path(sys.executable).parent / name, project / ".venv" / folder / name)
     migration = project / "app/entities/estudiante/migrations/0001_initial.py"
     before = migration.read_text(encoding="utf-8")
-    subprocess.run(["sh", "scripts/format_entity.sh", "estudiante", "estudiante", "estudiante"],
+    views = project / "app/entities/estudiante/views.py"
+    views.write_text(views.read_text(encoding="utf-8") + "\n\n\n\nX=1\n", encoding="utf-8")
+    subprocess.run([sys.executable, "scripts/format_entity.py", "estudiante", "estudiante", "estudiante"],
                    cwd=project, check=True, capture_output=True)
+    assert views.read_text(encoding="utf-8").endswith("\n\n\nX = 1\n")  # the script did format the entity
     assert migration.read_text(encoding="utf-8") == before
 
 

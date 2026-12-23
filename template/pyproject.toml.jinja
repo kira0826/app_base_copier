@@ -72,7 +72,7 @@ sequence = [
   { cmd = "python scripts/tasks.py env" },
   { cmd = "uv sync" },
 {%- if profile == 'fullstack' %}
-  { cmd = "./pnpmw install" },
+  { cmd = "pnpm install" },
 {%- endif %}
   { ref = "hooks" },
   { ref = "up" },
@@ -107,11 +107,11 @@ cmd = "uvicorn config.asgi:application --port {{ server_port }} --reload --reloa
 
 [tool.poe.tasks.web]
 help = "Vite dev server of the SPA (needs the backend)"
-cmd = "./pnpmw start"
+cmd = "pnpm start"
 
 [tool.poe.tasks.build]
 help = "Build the SPA that Django serves"
-cmd = "./pnpmw run webapp:build"
+cmd = "pnpm run webapp:build"
 {%- endif %}
 
 [tool.poe.tasks.migrate]
@@ -133,12 +133,16 @@ cmd = "pytest"
 
 [tool.poe.tasks.test-web]
 help = "SPA checks: ESLint and Vitest"
-cmd = "./pnpmw test"
+cmd = "pnpm test"
 
 [tool.poe.tasks.e2e]
 help = "Playwright (needs the containers and the backend running)"
-cmd = "./pnpmw run e2e"
+cmd = "pnpm run e2e"
 {%- endif %}
+
+[tool.poe.tasks.token]
+help = "Access token of the local Keycloak for API calls: token [user] [password]"
+cmd = "python scripts/dev_token.py"
 
 [tool.poe.tasks.entity]
 help = "Generate an entity from its YAML: entity <file.yml>"

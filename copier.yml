@@ -267,6 +267,12 @@ _tasks:
   - command: ["{{ _copier_python }}", "scripts/tasks.py", "bootstrap"]
     when: "{{ not entity and _copier_operation == 'copy' }}"
   # Format the generated entity with the project's own ruff/prettier, as JHipster does on generation.
-  # A no-op where those tools are not installed (e.g. the temporary copies `copier update` renders).
-  - command: "[ ! -f scripts/format_entity.sh ] || sh scripts/format_entity.sh {{ entity_snake }} {{ entity_kebab }} {{ entity_camel }}"
+  # A no-op where the script or those tools are missing (e.g. the temporary copies `copier update` renders).
+  - command:
+      - "{{ _copier_python }}"
+      - "-c"
+      - "import os, subprocess, sys; s = 'scripts/format_entity.py'; sys.exit(subprocess.call([sys.executable, s, *sys.argv[1:]]) if os.path.isfile(s) else 0)"
+      - "{{ entity_snake }}"
+      - "{{ entity_kebab }}"
+      - "{{ entity_camel }}"
     when: "{{ entity != '' }}"

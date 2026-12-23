@@ -1,3 +1,0 @@
-#!/bin/sh
-# Runs the pnpm installed on this machine (versions: "engines" and "packageManager" in package.json).
-exec pnpm "$@"

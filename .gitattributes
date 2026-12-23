@@ -1,0 +1,3 @@
+# Finales de línea iguales en todos los sistemas: una copia en Windows conserva LF, y los proyectos
+# generados desde ella también.
+* text=auto eol=lf

@@ -28,14 +28,12 @@ help = "Crea un proyecto desde esta copia local, con preguntas: new <destino>"
 cmd = "copier copy --trust --vcs-ref HEAD ${POE_ROOT}"
 
 [tool.poe.tasks.gen]
-help = "Regenera el proyecto de prueba en ../_generated/base (en Windows usa Git Bash)"
-shell = "scripts/gen.sh"
-interpreter = "bash"
+help = "Regenera el proyecto de prueba en ../_generated/base"
+cmd = "python scripts/gen.py"
 
 [tool.poe.tasks.gen-example]
 help = "Igual que gen, con la entidad de ejemplo Estudiante"
-shell = "scripts/gen.sh --with-example"
-interpreter = "bash"
+cmd = "python scripts/gen.py --with-example"
 
 [tool.poe.tasks.test]
 help = "Todas las pruebas de la plantilla"

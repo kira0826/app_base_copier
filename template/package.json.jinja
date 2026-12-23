@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "pnpm run webapp:prod",
-    "ci:frontend:test": "pnpm run webapp:build:$npm_package_config_default_environment && pnpm run test-ci",
+    "ci:frontend:test": "pnpm run webapp:build:dev && pnpm run test-ci",
     "clean-www": "rimraf build/static/",
     "cleanup": "rimraf build/",
     "dev": "vite --config vite/vite.config.ts",
